@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
-import { Heart, ShoppingCart, Star, Truck } from 'lucide-react';
+import { Heart, ShoppingBag, Star, Truck } from 'lucide-react';
 
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
@@ -15,36 +15,39 @@ const ProductCard = ({ product }) => {
   const mainImage = product.images?.[0]?.url || 'https://via.placeholder.com/400';
 
   return (
-    <div className="glass-card glass-card-hover rounded-2xl overflow-hidden flex flex-col group">
-      
+    <article className="bg-white border border-[#E6E3DC] rounded-md overflow-hidden flex flex-col group transition-colors hover:border-[#D6D3CD]">
       {/* Image Container */}
-      <div className="relative aspect-square bg-slate-900 overflow-hidden">
-        <img
-          src={mainImage}
-          alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
+      <div className="relative aspect-square bg-[#F1EFEA] overflow-hidden border-b border-[#E6E3DC]">
+        <Link to={`/products/${product._id}`} className="block w-full h-full">
+          <img
+            src={mainImage}
+            alt={product.name}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </Link>
 
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1">
+        {/* Rectangular Status Tags */}
+        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
           {product.discountPrice > 0 && (
-            <span className="bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md">
-              SALE
+            <span className="bg-[#C2410C] text-white text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-sm">
+              Sale
             </span>
           )}
           {product.stock <= 0 && (
-            <span className="bg-slate-800 text-slate-400 text-xs font-bold px-2.5 py-1 rounded-full">
-              OUT OF STOCK
+            <span className="bg-[#18181B] text-white text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-sm">
+              Out of Stock
             </span>
           )}
         </div>
 
-        {/* Wishlist Button (Only for non-delivery agents) */}
+        {/* Wishlist Toggle */}
         {!isDeliveryAgent && (
           <button
+            type="button"
             onClick={() => toggleWishlist(product._id)}
-            className={`absolute top-3 right-3 p-2.5 rounded-full glass-card transition-colors ${
-              isLiked ? 'text-pink-500 fill-pink-500' : 'text-slate-400 hover:text-white'
+            aria-label={isLiked ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+            className={`absolute top-2.5 right-2.5 p-2 rounded bg-white/95 border border-[#E6E3DC] transition-colors ${
+              isLiked ? 'text-[#C2410C]' : 'text-[#57534E] hover:text-[#18181B]'
             }`}
           >
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
@@ -52,62 +55,64 @@ const ProductCard = ({ product }) => {
         )}
       </div>
 
-      {/* Product Content */}
-      <div className="p-5 flex-1 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span>{product.category?.name || 'Category'}</span>
-            <div className="flex items-center gap-1 text-amber-400 font-semibold">
-              <Star className="w-3.5 h-3.5 fill-current" />
+      {/* Content */}
+      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-[#78716C] uppercase tracking-wider font-medium">
+            <span className="truncate">{product.category?.name || 'Catalog'}</span>
+            <div className="flex items-center gap-1 text-[#18181B] font-semibold tabular-nums shrink-0">
+              <Star className="w-3 h-3 text-[#B45309] fill-[#B45309]" />
               <span>{product.rating?.toFixed(1) || '0.0'}</span>
             </div>
           </div>
 
-          <Link to={`/products/${product._id}`}>
-            <h3 className="text-base font-semibold text-slate-100 group-hover:text-indigo-400 transition-colors line-clamp-1">
+          <Link to={`/products/${product._id}`} className="block">
+            <h3 className="text-sm font-semibold text-[#18181B] group-hover:text-[#C2410C] transition-colors line-clamp-1">
               {product.name}
             </h3>
           </Link>
 
-          <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-[#57534E] line-clamp-2 leading-relaxed">
             {product.description}
           </p>
         </div>
 
         {/* Price & Action */}
-        <div className="mt-4 pt-4 border-t border-slate-800/80 flex items-center justify-between">
-          <div>
-            <div className="text-lg font-bold text-slate-100">
+        <div className="pt-3 border-t border-[#E6E3DC] flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-base font-bold text-[#18181B]">
               ${product.discountPrice > 0 ? product.discountPrice : product.price}
-            </div>
+            </span>
             {product.discountPrice > 0 && (
-              <div className="text-xs text-slate-500 line-through">
+              <span className="text-xs text-[#78716C] line-through">
                 ${product.price}
-              </div>
+              </span>
             )}
           </div>
 
           {isDeliveryAgent ? (
             <span
               title="Delivery Agent Account (Fulfillment Mode)"
-              className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-semibold flex items-center gap-1"
+              className="px-2 py-1 rounded bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[11px] font-medium inline-flex items-center gap-1"
             >
-              <Truck className="w-4 h-4" />
+              <Truck className="w-3.5 h-3.5" />
+              <span>Courier</span>
             </span>
           ) : (
             <button
+              type="button"
               onClick={() => addToCart(product._id)}
               disabled={product.stock <= 0}
-              className="p-2.5 rounded-xl bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-              title="Add to Shopping Cart"
+              aria-label={`Add ${product.name} to cart`}
+              className="px-3 py-1.5 rounded bg-[#18181B] hover:bg-[#C2410C] text-white text-xs font-medium disabled:opacity-40 transition-colors inline-flex items-center gap-1.5"
             >
-              <ShoppingCart className="w-5 h-5" />
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Add</span>
             </button>
           )}
         </div>
       </div>
-
-    </div>
+    </article>
   );
 };
 

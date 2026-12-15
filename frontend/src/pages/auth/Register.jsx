@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { User as UserIcon, Mail, Lock, ArrowRight, Phone, MapPin, Store, Truck, ShoppingBag, Landmark, Building2, Home, Eye, EyeOff } from 'lucide-react';
+import { User as UserIcon, Mail, Lock, ArrowRight, Phone, MapPin, Store, Truck, ShoppingBag, Home, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 const INDIAN_STATES = [
   'Telangana',
@@ -94,84 +94,85 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 animate-fadeIn">
-      <div className="w-full max-w-2xl glass-card rounded-3xl p-8 border border-slate-800 shadow-2xl space-y-6">
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-2xl bg-white rounded-lg p-6 sm:p-8 border border-[#E6E3DC] space-y-6">
         
-        {/* Dynamic Role-Based Header */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 mx-auto flex items-center justify-center font-bold text-2xl text-white shadow-lg shadow-indigo-500/30">
+        {/* Header */}
+        <div className="space-y-1.5 border-b border-[#E6E3DC] pb-5">
+          <div className="w-9 h-9 rounded bg-[#18181B] flex items-center justify-center font-bold text-sm text-white">
             B
           </div>
-          <h2 className="text-2xl font-bold text-slate-100">
+          <h1 className="font-display text-2xl font-medium text-[#18181B]">
             {isCustomer && 'Create Customer Account'}
             {isSeller && 'Register Merchant Outlet'}
             {isDelivery && 'Register Delivery Partner'}
-          </h2>
-          <p className="text-xs text-slate-400">
-            {isCustomer && 'Join BharatKart to shop products with verified doorstep delivery & OTP confirmation'}
-            {isSeller && 'Register your merchant store outlet and warehouse hub to fulfill customer orders'}
-            {isDelivery && 'Register as a regional courier partner to fulfill outlet pickups & doorstep deliveries'}
+          </h1>
+          <p className="text-xs text-[#57534E]">
+            {isCustomer && 'Shop regional products with verified doorstep OTP delivery.'}
+            {isSeller && 'Register your merchant store outlet and warehouse hub for order fulfillment.'}
+            {isDelivery && 'Register as a regional courier partner for outlet pickups and doorstep handovers.'}
           </p>
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold animate-fadeIn">
-            {error}
+          <div className="p-3.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-medium flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-5 text-xs">
           
-          {/* Account Role Selector */}
+          {/* Role Selector */}
           <div>
-            <label className="block font-medium text-slate-300 mb-1.5">Select Your Account Type</label>
-            <div className="grid grid-cols-3 gap-2">
+            <span className="block font-semibold text-[#18181B] mb-2">Account Type</span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'user' })}
-                className={`p-2.5 rounded-xl border font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`p-2.5 rounded-md border font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   isCustomer
-                    ? 'border-indigo-500 bg-indigo-500/20 text-white shadow-md shadow-indigo-500/20'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#C2410C] bg-[#FFF7ED] text-[#C2410C]'
+                    : 'border-[#E6E3DC] bg-[#F8F7F4] text-[#57534E] hover:text-[#18181B]'
                 }`}
               >
-                <ShoppingBag className="w-3.5 h-3.5 text-indigo-400" />
+                <ShoppingBag className="w-3.5 h-3.5" />
                 <span>Customer</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'seller' })}
-                className={`p-2.5 rounded-xl border font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`p-2.5 rounded-md border font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   isSeller
-                    ? 'border-emerald-500 bg-emerald-500/20 text-white shadow-md shadow-emerald-500/20'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#15803D] bg-[#F0FDF4] text-[#15803D]'
+                    : 'border-[#E6E3DC] bg-[#F8F7F4] text-[#57534E] hover:text-[#18181B]'
                 }`}
               >
-                <Store className="w-3.5 h-3.5 text-emerald-400" />
+                <Store className="w-3.5 h-3.5" />
                 <span>Merchant Outlet</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'delivery' })}
-                className={`p-2.5 rounded-xl border font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`p-2.5 rounded-md border font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   isDelivery
-                    ? 'border-amber-500 bg-amber-500/20 text-white shadow-md shadow-amber-500/20'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#B45309] bg-[#FFFBEB] text-[#B45309]'
+                    : 'border-[#E6E3DC] bg-[#F8F7F4] text-[#57534E] hover:text-[#18181B]'
                 }`}
               >
-                <Truck className="w-3.5 h-3.5 text-amber-400" />
+                <Truck className="w-3.5 h-3.5" />
                 <span>Delivery Partner</span>
               </button>
             </div>
           </div>
 
-          {/* Full Name, Email, Mobile */}
+          {/* Identity Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-medium text-slate-300 mb-1">
-                {isSeller ? 'Merchant / Owner Name' : isDelivery ? 'Agent Full Name' : 'Customer Full Name'}
+              <label className="block font-medium text-[#57534E] mb-1">
+                {isSeller ? 'Merchant / Owner Name *' : isDelivery ? 'Agent Full Name *' : 'Customer Full Name *'}
               </label>
               <div className="relative">
                 <input
@@ -180,14 +181,14 @@ const Register = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder={isSeller ? 'e.g. Apex Tech Store' : 'e.g. Ramesh Kumar'}
-                  className="w-full bg-slate-900 text-slate-100 placeholder-slate-500 pl-9 pr-3 py-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#F8F7F4] text-[#18181B] placeholder-[#78716C] pl-9 pr-3 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:bg-white focus:border-[#C2410C]"
                 />
-                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <UserIcon className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
               </div>
             </div>
 
             <div>
-              <label className="block font-medium text-slate-300 mb-1">Email Address</label>
+              <label className="block font-medium text-[#57534E] mb-1">Email Address *</label>
               <div className="relative">
                 <input
                   type="email"
@@ -195,15 +196,15 @@ const Register = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder={isSeller ? 'seller@example.com' : isDelivery ? 'delivery@example.com' : 'user@example.com'}
-                  className="w-full bg-slate-900 text-slate-100 placeholder-slate-500 pl-9 pr-3 py-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#F8F7F4] text-[#18181B] placeholder-[#78716C] pl-9 pr-3 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:bg-white focus:border-[#C2410C]"
                 />
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
               </div>
             </div>
 
             <div>
-              <label className="block font-medium text-slate-300 mb-1">
-                {isCustomer ? 'Mobile Number (For Doorstep OTP)' : isSeller ? 'Outlet Contact Phone' : 'Agent Contact Number'}
+              <label className="block font-medium text-[#57534E] mb-1">
+                {isCustomer ? 'Mobile Number (OTP) *' : isSeller ? 'Outlet Phone *' : 'Agent Contact *'}
               </label>
               <div className="relative">
                 <input
@@ -212,39 +213,39 @@ const Register = () => {
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="+91 98765 43210"
-                  className="w-full bg-slate-900 text-slate-100 placeholder-slate-500 pl-9 pr-3 py-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full bg-[#F8F7F4] text-[#18181B] placeholder-[#78716C] pl-9 pr-3 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:bg-white focus:border-[#C2410C] font-mono-code"
                 />
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Phone className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
               </div>
             </div>
           </div>
 
-          {/* DYNAMIC ROLE-BASED ADDRESS SECTION */}
-          <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
-            <div className="text-xs font-bold flex items-center gap-1.5">
+          {/* Role-Based Indian Address Block */}
+          <div className="p-4 rounded-md bg-[#F8F7F4] border border-[#E6E3DC] space-y-3">
+            <div className="text-xs font-semibold flex items-center gap-1.5 text-[#18181B]">
               {isCustomer && (
                 <>
-                  <Home className="w-4 h-4 text-indigo-400" />
-                  <span className="text-indigo-300">📍 Enter Your Doorstep Delivery Details</span>
+                  <Home className="w-4 h-4 text-[#C2410C]" />
+                  <span>Doorstep Delivery Address</span>
                 </>
               )}
               {isSeller && (
                 <>
-                  <Store className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-300">🏪 Enter Your Merchant Outlet & Warehouse Location</span>
+                  <Store className="w-4 h-4 text-[#15803D]" />
+                  <span>Merchant Outlet & Warehouse Location</span>
                 </>
               )}
               {isDelivery && (
                 <>
-                  <Truck className="w-4 h-4 text-amber-400" />
-                  <span className="text-amber-300">🚚 Enter Your Operating Hub & Station Details</span>
+                  <Truck className="w-4 h-4 text-[#B45309]" />
+                  <span>Operating Hub & Station Details</span>
                 </>
               )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-medium text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Outlet / Plot / Gala / Unit No.' : isDelivery ? 'Station / Hub Unit No.' : 'Flat / House / Door No.'}
                 </label>
                 <input
@@ -252,12 +253,12 @@ const Register = () => {
                   value={formData.houseNo}
                   onChange={(e) => setFormData({ ...formData, houseNo: e.target.value })}
                   placeholder={isSeller ? 'e.g. Plot 12, Gala 45, Phase II' : isDelivery ? 'e.g. Hub Station 3, Unit 10' : 'e.g. H.No. 4-52/1, Flat 302'}
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Industrial Road / Main Street' : isDelivery ? 'Station Sector / Road' : 'Street / Colony / Road'}
                 </label>
                 <input
@@ -265,14 +266,14 @@ const Register = () => {
                   value={formData.street}
                   onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                   placeholder={isSeller ? 'e.g. Industrial Area Road' : isDelivery ? 'e.g. Outer Ring Road' : 'e.g. Main Bazaar Road, Gandhi Nagar'}
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-medium text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Outlet Area / Industrial Zone *' : isDelivery ? 'Operating Hub / Area *' : 'Village / Town / Locality *'}
                 </label>
                 <input
@@ -281,12 +282,12 @@ const Register = () => {
                   value={formData.villageOrLocality}
                   onChange={(e) => setFormData({ ...formData, villageOrLocality: e.target.value })}
                   placeholder={isSeller ? 'e.g. Cherlapally Industrial Area' : isDelivery ? 'e.g. Gachibowli Hub' : 'e.g. Rampur Village / Madhapur'}
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Mandal / Taluk / Zone *' : isDelivery ? 'Mandal / Taluk *' : 'Mandal / Taluk / Tehsil *'}
                 </label>
                 <input
@@ -295,31 +296,31 @@ const Register = () => {
                   value={formData.mandalOrTehsil}
                   onChange={(e) => setFormData({ ...formData, mandalOrTehsil: e.target.value })}
                   placeholder={isSeller ? 'e.g. Ghatkesar Mandal' : isDelivery ? 'e.g. Serilingampally' : 'e.g. Ghatkesar Mandal / Serilingampally'}
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-medium text-slate-400 mb-1">District / City *</label>
+                <label className="block font-medium text-[#57534E] mb-1">District / City *</label>
                 <input
                   type="text"
                   required
                   value={formData.district}
                   onChange={(e) => setFormData({ ...formData, district: e.target.value })}
                   placeholder="e.g. Hyderabad / Medchal"
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-400 mb-1">State *</label>
+                <label className="block font-medium text-[#57534E] mb-1">State *</label>
                 <select
                   required
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  className="w-full bg-slate-950 text-slate-100 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white text-[#18181B] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
                 >
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st}>{st}</option>
@@ -328,7 +329,7 @@ const Register = () => {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-400 mb-1">PIN Code (6-Digits) *</label>
+                <label className="block font-medium text-[#57534E] mb-1">PIN Code (6-Digits) *</label>
                 <input
                   type="text"
                   required
@@ -336,43 +337,49 @@ const Register = () => {
                   value={formData.pincode}
                   onChange={(e) => setFormData({ ...formData, pincode: e.target.value.replace(/\D/g, '') })}
                   placeholder="e.g. 501301"
-                  className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500 font-mono"
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] p-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C] font-mono-code"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-medium text-slate-400 mb-1">
-                {isSeller ? 'Nearby Landmark / Landmark Gate (Optional)' : isDelivery ? 'Station Landmark (Optional)' : 'Nearby Landmark (Optional)'}
+              <label className="block font-medium text-[#57534E] mb-1">
+                {isSeller ? 'Nearby Landmark / Gate (Optional)' : isDelivery ? 'Station Landmark (Optional)' : 'Nearby Landmark (Optional)'}
               </label>
-              <input
-                type="text"
-                value={formData.landmark}
-                onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
-                placeholder={isSeller ? 'e.g. Opp. Industrial Phase II Gate' : isDelivery ? 'e.g. Near ORR Junction' : 'e.g. Near Gram Panchayat Office, Opp. Temple'}
-                className="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={formData.landmark}
+                  onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
+                  placeholder={isSeller ? 'e.g. Opp. Industrial Phase II Gate' : isDelivery ? 'e.g. Near ORR Junction' : 'e.g. Near Gram Panchayat Office, Opp. Temple'}
+                  className="w-full bg-white text-[#18181B] placeholder-[#78716C] pl-9 pr-3 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C]"
+                />
+                <MapPin className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
+              </div>
             </div>
           </div>
 
           {/* Password */}
           <div>
-            <label className="block font-medium text-slate-300 mb-1">Account Password</label>
+            <label htmlFor="register-password" className="block font-medium text-[#57534E] mb-1">
+              Account Password *
+            </label>
             <div className="relative">
               <input
+                id="register-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="At least 6 characters"
-                className="w-full bg-slate-900 text-slate-100 placeholder-slate-500 pl-9 pr-10 py-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-indigo-500"
+                className="w-full bg-[#F8F7F4] text-[#18181B] placeholder-[#78716C] pl-9 pr-10 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:bg-white focus:border-[#C2410C]"
               />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Lock className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
               <button
                 type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200 cursor-pointer"
-                title={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-2.5 text-[#78716C] hover:text-[#18181B]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -382,27 +389,27 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3.5 flex items-center justify-center gap-2 group font-semibold shadow-lg shadow-indigo-500/20 cursor-pointer"
+            className="w-full btn-primary py-3 flex items-center justify-center gap-2 text-sm"
           >
             <span>
               {loading
-                ? 'Registering Account...'
+                ? 'Creating Account...'
                 : isCustomer
-                ? 'Complete Customer Registration (Save Doorstep Address)'
+                ? 'Complete Customer Registration'
                 : isSeller
                 ? 'Register Merchant Outlet Account'
                 : 'Register Delivery Partner Account'}
             </span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400">
+        <div className="pt-4 border-t border-[#E6E3DC] text-center text-xs text-[#57534E]">
           Already have an account?{' '}
-          <Link to="/login" className="text-indigo-400 font-semibold hover:underline">
+          <Link to="/login" className="text-[#C2410C] font-semibold hover:underline">
             Sign In
           </Link>
-        </p>
+        </div>
 
       </div>
     </div>

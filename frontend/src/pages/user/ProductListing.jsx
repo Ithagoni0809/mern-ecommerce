@@ -56,7 +56,22 @@ const ProductListing = () => {
   }, [page, keyword, selectedCategory, selectedBrand, selectedSort]);
 
   const handleCategoryChange = (catId) => {
-    searchParams.set('category', catId);
+    if (catId) {
+      searchParams.set('category', catId);
+    } else {
+      searchParams.delete('category');
+    }
+    searchParams.set('page', '1');
+    setSearchParams(searchParams);
+    setPage(1);
+  };
+
+  const handleBrandChange = (brandId) => {
+    if (brandId) {
+      searchParams.set('brand', brandId);
+    } else {
+      searchParams.delete('brand');
+    }
     searchParams.set('page', '1');
     setSearchParams(searchParams);
     setPage(1);
@@ -68,26 +83,30 @@ const ProductListing = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="space-y-8">
       
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      {/* Catalog Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E6E3DC] pb-5">
         <div>
-          <h1 className="text-3xl font-bold text-slate-100">
-            {keyword ? `Search results for "${keyword}"` : 'Catalog Products'}
+          <h1 className="font-display text-3xl font-medium text-[#18181B]">
+            {keyword ? `Results for "${keyword}"` : 'Product Catalog'}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">Browse our complete list of premium items</p>
+          <p className="text-sm text-[#57534E] mt-1">
+            Filter by department, brand, or price across verified regional listings
+          </p>
         </div>
 
         {/* Sort Select */}
-        <div className="flex items-center gap-3">
-          <SlidersHorizontal className="w-4 h-4 text-slate-400" />
+        <div className="flex items-center gap-2.5">
+          <SlidersHorizontal className="w-4 h-4 text-[#78716C]" />
+          <label htmlFor="catalog-sort" className="sr-only">Sort products</label>
           <select
+            id="catalog-sort"
             value={selectedSort}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="bg-slate-900 border border-slate-700 text-sm text-slate-200 rounded-xl px-4 py-2 focus:outline-none focus:border-indigo-500"
+            className="bg-white border border-[#D6D3CD] text-sm text-[#18181B] rounded-md px-3.5 py-2 focus:outline-none focus:border-[#C2410C]"
           >
-            <option value="newest">Sort by: Newest</option>
+            <option value="newest">Sort: Newest</option>
             <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
             <option value="rating">Highest Rated</option>
@@ -95,29 +114,36 @@ const ProductListing = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* Filter Sidebar */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="glass-card p-6 rounded-2xl border border-slate-800">
-            <h3 className="text-base font-semibold text-slate-200 flex items-center gap-2 mb-4">
-              <Filter className="w-4 h-4 text-indigo-400" /> Categories
-            </h3>
-            <div className="space-y-2">
+        {/* Flat Filter Rail */}
+        <aside className="lg:col-span-3 space-y-6 lg:border-r lg:border-[#E6E3DC] lg:pr-6">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#18181B] flex items-center gap-2 mb-3">
+              <Filter className="w-3.5 h-3.5 text-[#C2410C]" />
+              <span>Categories</span>
+            </h2>
+            <div className="space-y-1 border-t border-[#E6E3DC] pt-2">
               <button
+                type="button"
                 onClick={() => handleCategoryChange('')}
-                className={`w-full text-left text-sm py-1.5 px-3 rounded-lg transition-colors ${
-                  !selectedCategory ? 'bg-indigo-600/20 text-indigo-400 font-semibold' : 'text-slate-400 hover:text-white'
+                className={`w-full text-left text-sm py-1.5 px-2.5 rounded transition-colors ${
+                  !selectedCategory
+                    ? 'bg-[#FFF7ED] text-[#C2410C] font-semibold'
+                    : 'text-[#57534E] hover:text-[#18181B] hover:bg-[#F1EFEA]'
                 }`}
               >
                 All Categories
               </button>
               {categories.map((cat) => (
                 <button
+                  type="button"
                   key={cat._id}
                   onClick={() => handleCategoryChange(cat._id)}
-                  className={`w-full text-left text-sm py-1.5 px-3 rounded-lg transition-colors ${
-                    selectedCategory === cat._id ? 'bg-indigo-600/20 text-indigo-400 font-semibold' : 'text-slate-400 hover:text-white'
+                  className={`w-full text-left text-sm py-1.5 px-2.5 rounded transition-colors ${
+                    selectedCategory === cat._id
+                      ? 'bg-[#FFF7ED] text-[#C2410C] font-semibold'
+                      : 'text-[#57534E] hover:text-[#18181B] hover:bg-[#F1EFEA]'
                   }`}
                 >
                   {cat.name}
@@ -125,47 +151,86 @@ const ProductListing = () => {
               ))}
             </div>
           </div>
-        </div>
+
+          {brands.length > 0 && (
+            <div>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#18181B] mb-3">
+                Brands
+              </h2>
+              <div className="space-y-1 border-t border-[#E6E3DC] pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleBrandChange('')}
+                  className={`w-full text-left text-sm py-1.5 px-2.5 rounded transition-colors ${
+                    !selectedBrand
+                      ? 'bg-[#FFF7ED] text-[#C2410C] font-semibold'
+                      : 'text-[#57534E] hover:text-[#18181B] hover:bg-[#F1EFEA]'
+                  }`}
+                >
+                  All Brands
+                </button>
+                {brands.map((brand) => (
+                  <button
+                    type="button"
+                    key={brand._id}
+                    onClick={() => handleBrandChange(brand._id)}
+                    className={`w-full text-left text-sm py-1.5 px-2.5 rounded transition-colors ${
+                      selectedBrand === brand._id
+                        ? 'bg-[#FFF7ED] text-[#C2410C] font-semibold'
+                        : 'text-[#57534E] hover:text-[#18181B] hover:bg-[#F1EFEA]'
+                    }`}
+                  >
+                    {brand.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-9">
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="h-80 glass-card rounded-2xl animate-pulse" />
+                <div key={n} className="h-80 bg-white border border-[#E6E3DC] rounded-md animate-pulse" />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="glass-card p-12 text-center rounded-2xl">
-              <p className="text-slate-400 text-base">No products match your criteria.</p>
+            <div className="bg-white border border-[#E6E3DC] p-12 text-center rounded-lg space-y-2">
+              <p className="text-[#18181B] font-medium text-base">No products match your criteria.</p>
+              <p className="text-xs text-[#78716C]">Try clearing active category or search filters.</p>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
                 {products.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}
               </div>
 
-              {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 mt-12">
+                <div className="flex items-center justify-center gap-3 mt-10 pt-6 border-t border-[#E6E3DC]">
                   <button
+                    type="button"
                     disabled={page === 1}
                     onClick={() => setPage(page - 1)}
-                    className="p-2 rounded-xl glass-card text-slate-400 disabled:opacity-30"
+                    aria-label="Previous page"
+                    className="p-2 rounded-md bg-white border border-[#D6D3CD] text-[#18181B] hover:bg-[#F1EFEA] disabled:opacity-40"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-sm font-medium text-slate-300">
+                  <span className="text-xs font-medium text-[#57534E] tabular-nums">
                     Page {page} of {totalPages}
                   </span>
                   <button
+                    type="button"
                     disabled={page === totalPages}
                     onClick={() => setPage(page + 1)}
-                    className="p-2 rounded-xl glass-card text-slate-400 disabled:opacity-30"
+                    aria-label="Next page"
+                    className="p-2 rounded-md bg-white border border-[#D6D3CD] text-[#18181B] hover:bg-[#F1EFEA] disabled:opacity-40"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               )}

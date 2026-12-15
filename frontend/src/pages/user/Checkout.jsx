@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import API from '../../services/api';
-import { ShieldCheck, CreditCard, CheckCircle, Truck, Lock, ArrowRight, Loader2, MapPin, Plus, Phone, User as UserIcon, Check, Home, Building2 } from 'lucide-react';
+import { ShieldCheck, CreditCard, CheckCircle, Truck, Lock, ArrowRight, Loader2, Plus, Phone, Check, Home, Info } from 'lucide-react';
 
 const INDIAN_STATES = [
   'Telangana',
@@ -49,13 +49,12 @@ const Checkout = () => {
     country: 'India',
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-
+  const [paymentMethod, setPaymentMethod] = useState('razorpay'); // 'razorpay' | 'cod'
   const [processingState, setProcessingState] = useState(null);
   const [successOrder, setSuccessOrder] = useState(null);
 
   const items = cart?.items || [];
-  
+
   // Fetch Saved Addresses
   useEffect(() => {
     const fetchAddresses = async () => {
@@ -111,7 +110,7 @@ const Checkout = () => {
   }, 0);
 
   const tax = Number((subtotal * 0.08).toFixed(2));
-  const shipping = subtotal > 500 ? 0 : (subtotal > 0 ? 40.00 : 0);
+  const shipping = subtotal > 100 ? 0 : (subtotal > 0 ? 15.00 : 0);
   const total = Number((subtotal + tax + shipping).toFixed(2));
 
   // Guarantee every field is present for Mongoose validation
@@ -197,7 +196,6 @@ const Checkout = () => {
     setProcessingState('connecting');
 
     try {
-      // 1. Create order in MongoDB
       const orderRes = await API.post('/orders', {
         orderItems,
         shippingAddress: activeShippingAddress,
@@ -210,7 +208,6 @@ const Checkout = () => {
 
       const createdOrder = orderRes.data.data;
 
-      // 2. Generate Razorpay Server Order
       const rzpOrderRes = await API.post('/payments/razorpay-order', {
         amount: total,
       });
@@ -218,7 +215,6 @@ const Checkout = () => {
       const { orderId: rzpOrderId, amount, currency, keyId } = rzpOrderRes.data.data;
       setProcessingState(null);
 
-      // 3. Launch Razorpay Popup
       if (!window.Razorpay) {
         alert('Razorpay SDK failed to load. Please refresh the page and try again.');
         return;
@@ -230,7 +226,6 @@ const Checkout = () => {
         currency: currency || 'INR',
         name: 'BharatKart',
         description: `Order #${createdOrder.trackingNumber || createdOrder._id.slice(-6)}`,
-        image: 'https://cdn-icons-png.flaticon.com/512/3081/3081559.png',
         order_id: rzpOrderId,
         handler: async (response) => {
           try {
@@ -256,7 +251,7 @@ const Checkout = () => {
           contact: activeShippingAddress.phone || user?.phone || '',
         },
         theme: {
-          color: '#6366f1',
+          color: '#C2410C',
         },
         modal: {
           ondismiss: function () {
@@ -280,60 +275,66 @@ const Checkout = () => {
   if (successOrder) {
     const sAddr = successOrder.shippingAddress;
     return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6 animate-fadeIn">
-        <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto text-emerald-400">
-          <CheckCircle className="w-10 h-10" />
-        </div>
-        <h2 className="text-3xl font-bold text-slate-100">Order Confirmed & Placed!</h2>
-        <p className="text-sm text-slate-400">
-          {successOrder.paymentMethod === 'Cash on Delivery' ? (
-            <>
-              Please pay <span className="font-bold text-amber-400">${successOrder.totalPrice?.toFixed(2)}</span> in cash to the delivery partner upon arrival at your doorstep.
-            </>
-          ) : (
-            <>
-              Your card payment of <span className="font-bold text-emerald-400">${successOrder.totalPrice?.toFixed(2)}</span> has been verified.
-            </>
-          )}
-        </p>
+      <div className="max-w-2xl mx-auto px-4 py-12 space-y-6">
+        <div className="bg-white border border-[#E6E3DC] rounded-lg p-8 text-center space-y-6">
+          <div className="w-14 h-14 bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg flex items-center justify-center mx-auto text-[#15803D]">
+            <CheckCircle className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl font-medium text-[#18181B]">Order Confirmed</h1>
+            <p className="text-sm text-[#57534E]">
+              {successOrder.paymentMethod === 'Cash on Delivery' ? (
+                <>
+                  Please pay <span className="font-semibold text-[#B45309] tabular-nums">₹{successOrder.totalPrice?.toFixed(2)}</span> in cash to the delivery partner upon arrival at your doorstep.
+                </>
+              ) : (
+                <>
+                  Your payment of <span className="font-semibold text-[#15803D] tabular-nums">₹{successOrder.totalPrice?.toFixed(2)}</span> has been verified.
+                </>
+              )}
+            </p>
+          </div>
 
-        <div className="p-5 glass-card rounded-2xl text-xs space-y-3 text-left">
-          <div className="flex justify-between border-b border-slate-800 pb-2">
-            <span className="text-slate-400">Tracking Code:</span>
-            <span className="font-mono text-indigo-400 font-bold">{successOrder.trackingNumber}</span>
+          <div className="bg-[#F8F7F4] border border-[#E6E3DC] rounded-md divide-y divide-[#E6E3DC] text-xs text-left">
+            <div className="p-3.5 flex justify-between gap-4">
+              <span className="text-[#78716C]">Tracking Code</span>
+              <span className="font-mono-code text-[#C2410C] font-semibold">{successOrder.trackingNumber}</span>
+            </div>
+            <div className="p-3.5 flex justify-between gap-4">
+              <span className="text-[#78716C]">Recipient</span>
+              <span className="text-[#18181B] font-medium text-right">{sAddr?.fullName} ({sAddr?.phone})</span>
+            </div>
+            <div className="p-3.5 flex justify-between gap-4">
+              <span className="text-[#78716C] shrink-0">Delivery Address</span>
+              <span className="text-[#18181B] text-right">
+                {sAddr?.houseNo && `${sAddr.houseNo}, `}{sAddr?.street && `${sAddr.street}, `}{sAddr?.villageOrLocality || sAddr?.city}, {sAddr?.mandalOrTehsil || sAddr?.city}, {sAddr?.district || sAddr?.city}, {sAddr?.state} - {sAddr?.pincode || sAddr?.zipCode}
+              </span>
+            </div>
+            <div className="p-3.5 flex justify-between items-center bg-[#F0FDF4]">
+              <span className="text-[#15803D] font-semibold">Doorstep Delivery OTP</span>
+              <span className="font-mono-code text-base font-bold px-3 py-1 bg-white text-[#15803D] rounded border border-[#BBF7D0]">
+                {successOrder.deliveryOtp || '849201'}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between border-b border-slate-800 pb-2">
-            <span className="text-slate-400">Recipient Name:</span>
-            <span className="text-slate-200 font-semibold">{sAddr?.fullName} ({sAddr?.phone})</span>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/track-order?trk=${successOrder.trackingNumber}`)}
+              className="btn-primary px-5 py-2.5 inline-flex items-center gap-2 text-xs"
+            >
+              <span>Track Package</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/products')}
+              className="btn-secondary px-5 py-2.5 text-xs"
+            >
+              Continue Shopping
+            </button>
           </div>
-          <div className="flex justify-between border-b border-slate-800 pb-2">
-            <span className="text-slate-400">Doorstep Indian Address:</span>
-            <span className="text-slate-200">
-              {sAddr?.houseNo && `${sAddr.houseNo}, `}{sAddr?.street && `${sAddr.street}, `}{sAddr?.villageOrLocality || sAddr?.city}, {sAddr?.mandalOrTehsil || sAddr?.city}, {sAddr?.district || sAddr?.city}, {sAddr?.state} - {sAddr?.pincode || sAddr?.zipCode}
-            </span>
-          </div>
-          <div className="flex justify-between items-center pt-1 text-emerald-400 font-bold">
-            <span>Doorstep Delivery OTP:</span>
-            <span className="font-mono text-base px-3 py-1 bg-slate-900 rounded-lg border border-emerald-500/30">
-              {successOrder.deliveryOtp || '849201'}
-            </span>
-          </div>
-        </div>
-        
-        <div className="flex justify-center gap-4 pt-2">
-          <button
-            onClick={() => navigate(`/track-order?trk=${successOrder.trackingNumber}`)}
-            className="btn-primary px-6 py-3 flex items-center gap-2 text-xs font-semibold"
-          >
-            <span>Track This Package Live</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => navigate('/products')}
-            className="px-6 py-3 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs"
-          >
-            Continue Shopping
-          </button>
         </div>
       </div>
     );
@@ -342,17 +343,18 @@ const Checkout = () => {
   // Delivery Partner Guard
   if (user?.role === 'delivery') {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center space-y-6 animate-fadeIn">
-        <div className="w-16 h-16 rounded-3xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto">
-          <Truck className="w-8 h-8" />
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-5 bg-white border border-[#E6E3DC] rounded-lg mt-8">
+        <div className="w-12 h-12 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] flex items-center justify-center mx-auto">
+          <Truck className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-100">Delivery Partner Account</h2>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Your account is authorized for courier pickups and customer doorstep OTP verification. Delivery partners cannot checkout shopping orders.
+        <h1 className="font-display text-2xl font-medium text-[#18181B]">Delivery Partner Account</h1>
+        <p className="text-xs text-[#57534E] leading-relaxed">
+          Your account is authorized for courier pickups and customer doorstep OTP verification. Delivery partners cannot place shopping orders.
         </p>
         <button
+          type="button"
           onClick={() => navigate('/delivery/portal')}
-          className="btn-primary py-3 px-6 text-xs font-semibold"
+          className="btn-primary py-2.5 px-5 text-xs"
         >
           Go to Delivery Station
         </button>
@@ -361,52 +363,56 @@ const Checkout = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 relative">
+    <div className="space-y-8 relative">
       
-      {/* Live Payment Processing Modal */}
+      {/* Payment Processing Modal */}
       {processingState && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-8 rounded-3xl text-center space-y-6 border border-indigo-500/40 shadow-2xl shadow-indigo-500/20 animate-fadeIn">
-            <div className="w-16 h-16 bg-indigo-500/10 rounded-full flex items-center justify-center mx-auto text-indigo-400 animate-pulse">
-              <Loader2 className="w-8 h-8 animate-spin" />
+        <div className="fixed inset-0 z-50 bg-[#18181B]/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-white border border-[#E6E3DC] max-w-md w-full p-8 rounded-lg text-center space-y-5 shadow-lg">
+            <div className="w-12 h-12 bg-[#FFF7ED] border border-[#FED7AA] rounded-lg flex items-center justify-center mx-auto text-[#C2410C]">
+              <Loader2 className="w-6 h-6 animate-spin" />
             </div>
 
-            <div className="space-y-2">
-              <h3 className="text-xl font-bold text-slate-100">Authorizing Payment</h3>
-              <p className="text-xs text-indigo-400 font-semibold uppercase tracking-wider">
-                {processingState === 'connecting' && 'Connecting to 256-Bit SSL Gateway...'}
-                {processingState === 'authorizing' && `Authorizing $${total.toFixed(2)} charge...`}
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-semibold text-[#18181B]">Authorizing Order</h2>
+              <p className="text-xs text-[#C2410C] font-medium">
+                {processingState === 'connecting' && 'Connecting to Razorpay payment gateway...'}
+                {processingState === 'authorizing' && `Authorizing ₹${total.toFixed(2)} charge...`}
                 {processingState === 'finalizing' && 'Generating tracking code & 6-digit delivery OTP...'}
               </p>
             </div>
 
-            <div className="p-3 bg-slate-900/80 rounded-xl text-xs text-slate-400 flex items-center justify-center gap-2 border border-slate-800">
-              <Lock className="w-3.5 h-3.5 text-emerald-400" />
-              <span>PCI-DSS Compliant Encrypted Transaction</span>
+            <div className="p-3 bg-[#F8F7F4] rounded text-xs text-[#57534E] flex items-center justify-center gap-2 border border-[#E6E3DC]">
+              <Lock className="w-3.5 h-3.5 text-[#15803D]" />
+              <span>Encrypted Checkout Session</span>
             </div>
           </div>
         </div>
       )}
 
-      <h1 className="text-3xl font-bold text-slate-100">Checkout & Doorstep Delivery</h1>
+      <div className="border-b border-[#E6E3DC] pb-4">
+        <h1 className="font-display text-3xl font-medium text-[#18181B]">Checkout & Doorstep Delivery</h1>
+        <p className="text-sm text-[#57534E] mt-1">Select an Indian delivery address and payment method</p>
+      </div>
 
-      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-8 space-y-6">
           
-          {/* INDIAN ADDRESS BOOK SECTION */}
-          <div className="glass-card p-6 rounded-3xl space-y-5">
-            <div className="flex flex-wrap justify-between items-center gap-2">
-              <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <Truck className="w-5 h-5 text-indigo-400" /> 1. Select Doorstep Delivery Address
-              </h3>
+          {/* Step 1: Address Book */}
+          <section className="bg-white border border-[#E6E3DC] p-6 rounded-lg space-y-5">
+            <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[#E6E3DC] pb-3.5">
+              <h2 className="text-base font-semibold text-[#18181B] flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-[#18181B] text-white text-xs flex items-center justify-center font-mono-code">1</span>
+                <span>Doorstep Delivery Address</span>
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowNewAddressForm(!showNewAddressForm)}
-                className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 bg-indigo-500/10 px-3 py-1.5 rounded-full border border-indigo-500/20 cursor-pointer"
+                className="text-xs text-[#C2410C] hover:text-[#9A3412] font-semibold flex items-center gap-1 bg-[#FFF7ED] px-3 py-1.5 rounded border border-[#FED7AA]"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{showNewAddressForm ? 'Choose Saved Address' : '+ Add New Doorstep Address'}</span>
+                <span>{showNewAddressForm ? 'Choose Saved Address' : 'Add New Address'}</span>
               </button>
             </div>
 
@@ -423,37 +429,40 @@ const Checkout = () => {
                     <div
                       key={idx}
                       onClick={() => setSelectedAddressIndex(idx)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition-all space-y-2 relative ${
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedAddressIndex(idx); }}
+                      className={`p-4 rounded-md border cursor-pointer transition-colors space-y-2 ${
                         isSelected
-                          ? 'border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10'
-                          : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
+                          ? 'border-[#C2410C] bg-[#FFF7ED]'
+                          : 'border-[#E6E3DC] bg-[#F8F7F4] hover:border-[#D6D3CD]'
                       }`}
                     >
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1">
-                          <Home className="w-3.5 h-3.5 text-indigo-400" />
+                        <span className="text-[11px] font-semibold text-[#C2410C] uppercase tracking-wider flex items-center gap-1.5">
+                          <Home className="w-3.5 h-3.5" />
                           {addr.label || 'Home'}
                         </span>
                         {isSelected && (
-                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">
+                          <span className="w-5 h-5 rounded bg-[#C2410C] text-white flex items-center justify-center">
                             <Check className="w-3 h-3" />
                           </span>
                         )}
                       </div>
 
-                      <div className="font-semibold text-xs text-slate-100">
+                      <div className="font-semibold text-xs text-[#18181B]">
                         {addr.fullName || user?.name || 'Customer'}
                       </div>
-                      <div className="text-xs text-slate-300 leading-relaxed">
+                      <div className="text-xs text-[#57534E] leading-relaxed">
                         {addr.houseNo && `${addr.houseNo}, `}{addr.street && `${addr.street}, `}
-                        <span className="font-semibold text-white">{vLoc}</span>, {mand}, {dist}, {addr.state || 'Telangana'} - <span className="font-mono text-indigo-300 font-bold">{pin}</span>
+                        <span className="font-medium text-[#18181B]">{vLoc}</span>, {mand}, {dist}, {addr.state || 'Telangana'} - <span className="font-mono-code text-[#18181B] font-semibold">{pin}</span>
                       </div>
                       {addr.landmark && (
-                        <div className="text-[11px] text-slate-400 italic">
+                        <div className="text-[11px] text-[#78716C]">
                           Landmark: {addr.landmark}
                         </div>
                       )}
-                      <div className="text-xs text-emerald-400 font-mono flex items-center gap-1 pt-1 border-t border-slate-800/80">
+                      <div className="text-xs text-[#15803D] font-mono-code flex items-center gap-1.5 pt-2 border-t border-[#E6E3DC]">
                         <Phone className="w-3 h-3" />
                         <span>{addr.phone || user?.phone || '+91 98765 43210'}</span>
                       </div>
@@ -463,119 +472,121 @@ const Checkout = () => {
               </div>
             ) : (
               /* Inline Add New Indian Address Form */
-              <div className="p-5 bg-slate-900/90 rounded-2xl border border-indigo-500/30 space-y-4 animate-fadeIn">
-                <div className="flex justify-between items-center text-xs font-bold text-indigo-300">
-                  <span>Enter New Doorstep Address Details</span>
-                  <span className="text-slate-400 font-normal">Saves to your account address book</span>
+              <div className="p-5 bg-[#F8F7F4] rounded-md border border-[#E6E3DC] space-y-4">
+                <div className="flex justify-between items-center text-xs font-semibold text-[#18181B]">
+                  <span>New Doorstep Address</span>
+                  <span className="text-[#78716C] font-normal">Saves to your account address book</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Address Label</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Native Village / Home / Work"
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Address Label</label>
+                    <select
                       value={newAddress.label}
                       onChange={(e) => setNewAddress({ ...newAddress, label: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                    />
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
+                    >
+                      <option value="Home / Native">Home / Native</option>
+                      <option value="Work / Office">Work / Office</option>
+                      <option value="Parents Home">Parents Home</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Recipient Full Name *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Recipient Name *</label>
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Ramesh Kumar"
                       value={newAddress.fullName}
                       onChange={(e) => setNewAddress({ ...newAddress, fullName: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Mobile Number (For Doorstep OTP) *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Mobile Number *</label>
                     <input
                       type="text"
                       required
                       placeholder="+91 98765 43210"
                       value={newAddress.phone}
                       onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] font-mono-code focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Flat / House / Door No.</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Flat / House / Door No.</label>
                     <input
                       type="text"
-                      placeholder="H.No. 4-52/1, Flat 201"
+                      placeholder="H.No. 4-52/1, Flat 302"
                       value={newAddress.houseNo}
                       onChange={(e) => setNewAddress({ ...newAddress, houseNo: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Street / Colony / Road</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Street / Colony / Road</label>
                     <input
                       type="text"
                       placeholder="Main Bazaar Road, Gandhi Nagar"
                       value={newAddress.street}
                       onChange={(e) => setNewAddress({ ...newAddress, street: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Village / Town / Locality *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Village / Town / Locality *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Rampur Village / Madhapur"
                       value={newAddress.villageOrLocality}
                       onChange={(e) => setNewAddress({ ...newAddress, villageOrLocality: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Mandal / Taluk / Tehsil *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">Mandal / Taluk / Tehsil *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Ghatkesar Mandal / Serilingampally"
                       value={newAddress.mandalOrTehsil}
                       onChange={(e) => setNewAddress({ ...newAddress, mandalOrTehsil: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">District / City *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">District / City *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Hyderabad / Medchal"
                       value={newAddress.district}
                       onChange={(e) => setNewAddress({ ...newAddress, district: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">State *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">State *</label>
                     <select
                       required
                       value={newAddress.state}
                       onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                     >
                       {INDIAN_STATES.map((st) => (
                         <option key={st} value={st}>{st}</option>
@@ -584,7 +595,7 @@ const Checkout = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">PIN Code (6-Digits) *</label>
+                    <label className="block text-xs font-medium text-[#57534E] mb-1">PIN Code (6-Digits) *</label>
                     <input
                       type="text"
                       required
@@ -592,19 +603,19 @@ const Checkout = () => {
                       placeholder="501301"
                       value={newAddress.pincode}
                       onChange={(e) => setNewAddress({ ...newAddress, pincode: e.target.value.replace(/\D/g, '') })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
+                      className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] font-mono-code focus:outline-none focus:border-[#C2410C]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Nearby Landmark (Optional)</label>
+                  <label className="block text-xs font-medium text-[#57534E] mb-1">Nearby Landmark (Optional)</label>
                   <input
                     type="text"
                     placeholder="e.g. Opp. Gram Panchayat Office, Near Water Tank"
                     value={newAddress.landmark}
                     onChange={(e) => setNewAddress({ ...newAddress, landmark: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-xs text-[#18181B] focus:outline-none focus:border-[#C2410C]"
                   />
                 </div>
 
@@ -614,135 +625,140 @@ const Checkout = () => {
                     onClick={handleAddNewAddressSubmit}
                     className="btn-primary text-xs py-2 px-4"
                   >
-                    Save Indian Address & Use for Order
+                    Save Address & Use for Order
                   </button>
                 </div>
               </div>
             )}
-          </div>
+          </section>
 
-          {/* PAYMENT METHOD */}
-          <div className="glass-card p-6 rounded-3xl space-y-6">
-            <div className="flex flex-wrap justify-between items-center gap-2">
-              <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-indigo-400" /> 2. Payment Method
-              </h3>
-              <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
-                <Lock className="w-3.5 h-3.5" /> 256-Bit SSL Encrypted
+          {/* Step 2: Payment Method */}
+          <section className="bg-white border border-[#E6E3DC] p-6 rounded-lg space-y-5">
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-[#E6E3DC] pb-3.5">
+              <h2 className="text-base font-semibold text-[#18181B] flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-[#18181B] text-white text-xs flex items-center justify-center font-mono-code">2</span>
+                <span>Payment Method</span>
+              </h2>
+              <span className="text-xs font-medium text-[#15803D] flex items-center gap-1">
+                <Lock className="w-3.5 h-3.5" /> Encrypted Transaction
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('razorpay')}
-                className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`p-3.5 rounded-md border text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
                   paymentMethod === 'razorpay'
-                    ? 'border-indigo-500 bg-indigo-500/10 text-white shadow-lg shadow-indigo-500/10'
-                    : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#C2410C] bg-[#FFF7ED] text-[#C2410C]'
+                    : 'border-[#E6E3DC] bg-[#F8F7F4] text-[#57534E] hover:text-[#18181B]'
                 }`}
               >
-                <CreditCard className="w-4 h-4 text-indigo-400" />
+                <CreditCard className="w-4 h-4" />
                 <span>Razorpay (Cards / NetBanking)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setPaymentMethod('cod')}
-                className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`p-3.5 rounded-md border text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
                   paymentMethod === 'cod'
-                    ? 'border-indigo-500 bg-indigo-500/10 text-white shadow-lg shadow-indigo-500/10'
-                    : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                    ? 'border-[#C2410C] bg-[#FFF7ED] text-[#C2410C]'
+                    : 'border-[#E6E3DC] bg-[#F8F7F4] text-[#57534E] hover:text-[#18181B]'
                 }`}
               >
-                <Truck className="w-4 h-4 text-emerald-400" />
+                <Truck className="w-4 h-4" />
                 <span>Cash on Delivery (COD)</span>
               </button>
             </div>
 
             {paymentMethod === 'razorpay' && (
-              <div className="p-5 bg-slate-900/90 rounded-2xl border border-indigo-500/20 space-y-3 animate-fadeIn">
+              <div className="p-4 bg-[#F8F7F4] rounded-md border border-[#E6E3DC] space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200 font-semibold">Official Razorpay Gateway</span>
-                  <span className="text-indigo-400 font-mono text-[11px] bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
+                  <span className="text-[#18181B] font-semibold">Razorpay Checkout Gateway</span>
+                  <span className="text-[#15803D] font-mono-code text-[11px] bg-[#F0FDF4] px-2 py-0.5 rounded border border-[#BBF7D0]">
                     Test Mode Active
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Clicking <strong className="text-indigo-300">"Pay with Razorpay"</strong> opens the secure Razorpay modal.
+                <p className="text-xs text-[#57534E] leading-relaxed">
+                  Selecting <strong className="text-[#18181B]">"Pay with Razorpay"</strong> opens the Razorpay payment modal.
                 </p>
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs space-y-1 text-slate-300">
-                  <div className="font-semibold text-indigo-400 flex items-center gap-1">
-                    <span>💡 How to Test:</span>
+                <div className="p-3 bg-white rounded border border-[#E6E3DC] text-xs space-y-1 text-[#57534E]">
+                  <div className="font-semibold text-[#18181B] flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-[#C2410C]" />
+                    <span>Test Mode Credentials</span>
                   </div>
-                  <p>• <strong>Card:</strong> Enter <span className="font-mono text-emerald-400 bg-slate-900 px-1.5 py-0.5 rounded">4111 2222 3333 4444</span> (any expiry & CVV)</p>
-                  <p>• <strong>NetBanking:</strong> Select any bank (SBI/HDFC) & click <em>"Success"</em></p>
+                  <p>Card: <span className="font-mono-code text-[#15803D] bg-[#F0FDF4] px-1.5 py-0.5 rounded">4111 2222 3333 4444</span> (any future expiry & CVV)</p>
+                  <p>NetBanking: Select any bank (SBI/HDFC) and choose <em>"Success"</em></p>
                 </div>
               </div>
             )}
-          </div>
+          </section>
         </div>
 
         {/* Order Review Sidebar */}
-        <div className="glass-card p-6 rounded-3xl space-y-6 h-fit">
-          <h3 className="text-lg font-bold text-slate-100">Order Summary ({items.length} Items)</h3>
+        <aside className="lg:col-span-4 bg-white border border-[#E6E3DC] p-6 rounded-lg space-y-5">
+          <h2 className="text-base font-semibold text-[#18181B] border-b border-[#E6E3DC] pb-3">
+            Order Summary ({items.length} {items.length === 1 ? 'Item' : 'Items'})
+          </h2>
 
-          <div className="space-y-3 border-b border-slate-800 pb-4 max-h-60 overflow-y-auto">
+          <div className="space-y-3 border-b border-[#E6E3DC] pb-4 max-h-60 overflow-y-auto">
             {items.map((item) => {
               const unitPrice = item.price || item.product?.discountPrice || item.product?.price || 0;
               const itemTotal = unitPrice * (item.quantity || 1);
 
               return (
-                <div key={item._id || item.product?._id} className="flex justify-between items-center text-xs text-slate-300">
-                  <div className="flex-1 pr-2">
-                    <div className="font-semibold text-slate-100 truncate">{item.product?.name || 'Product'}</div>
-                    <div className="text-slate-400">₹{unitPrice.toFixed(2)} × {item.quantity}</div>
+                <div key={item._id || item.product?._id} className="flex justify-between items-start gap-2 text-xs">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-[#18181B] truncate">{item.product?.name || 'Product'}</div>
+                    <div className="text-[#78716C] tabular-nums">₹{unitPrice.toFixed(2)} × {item.quantity}</div>
                   </div>
-                  <span className="font-bold text-slate-200">₹{itemTotal.toFixed(2)}</span>
+                  <span className="font-semibold text-[#18181B] tabular-nums">₹{itemTotal.toFixed(2)}</span>
                 </div>
               );
             })}
           </div>
 
-          <div className="space-y-2.5 text-xs text-slate-400 border-b border-slate-800 pb-4">
+          <div className="space-y-2.5 text-xs text-[#57534E] border-b border-[#E6E3DC] pb-4">
             <div className="flex justify-between">
               <span>Items Subtotal</span>
-              <span className="text-slate-200 font-semibold">₹{subtotal.toFixed(2)}</span>
+              <span className="text-[#18181B] font-medium tabular-nums">₹{subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span>Estimated Shipping</span>
-              <span className="text-emerald-400 font-semibold">
+              <span className="text-[#15803D] font-semibold tabular-nums">
                 {shipping === 0 ? 'FREE' : `₹${shipping.toFixed(2)}`}
               </span>
             </div>
             <div className="flex justify-between">
               <span>GST / Tax (8%)</span>
-              <span className="text-slate-200 font-semibold">₹{tax.toFixed(2)}</span>
+              <span className="text-[#18181B] font-medium tabular-nums">₹{tax.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-base font-bold text-white pt-2 border-t border-slate-800">
-              <span>Total Payment</span>
-              <span className="text-xl font-extrabold text-indigo-400">₹{total.toFixed(2)}</span>
-            </div>
+          </div>
+
+          <div className="flex justify-between items-baseline text-base font-bold text-[#18181B]">
+            <span>Total Payment</span>
+            <span className="text-xl text-[#C2410C] tabular-nums">₹{total.toFixed(2)}</span>
           </div>
 
           <button
             type="submit"
             disabled={processingState !== null || items.length === 0}
-            className="w-full btn-primary py-4 flex items-center justify-center gap-2 font-semibold text-sm shadow-lg shadow-indigo-500/20 cursor-pointer"
+            className="w-full btn-primary py-3.5 flex items-center justify-center gap-2 text-sm"
           >
             {paymentMethod === 'cod' ? (
               <>
-                <Truck className="w-5 h-5 text-emerald-400" />
+                <Truck className="w-4 h-4" />
                 <span>Place Order with Cash on Delivery (₹{total.toFixed(2)})</span>
               </>
             ) : (
               <>
-                <ShieldCheck className="w-5 h-5" />
+                <ShieldCheck className="w-4 h-4" />
                 <span>Pay ₹{total.toFixed(2)} with Razorpay</span>
               </>
             )}
           </button>
-        </div>
+        </aside>
 
       </form>
     </div>

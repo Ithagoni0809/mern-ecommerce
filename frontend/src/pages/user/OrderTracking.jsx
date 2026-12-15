@@ -2,7 +2,34 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { Package, Search, Clock, CheckCircle2, Truck, AlertCircle, ShoppingBag, ArrowRight, Lock, KeyRound, Check, Send, User, Home, MapPin, Store, Building2, Phone, ShieldAlert, ShieldCheck, Info } from 'lucide-react';
+import {
+  Package,
+  Search,
+  CheckCircle2,
+  Truck,
+  AlertCircle,
+  AlertTriangle,
+  ShoppingBag,
+  ArrowRight,
+  Lock,
+  KeyRound,
+  Check,
+  Send,
+  Home,
+  Store,
+  Phone,
+  ShieldCheck,
+  Info,
+} from 'lucide-react';
+
+const STATUS_BADGE = {
+  Delivered: 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]',
+  'Out for Delivery': 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]',
+  'In Transit': 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]',
+  Dispatched: 'bg-[#F1EFEA] text-[#18181B] border-[#D6D3CD]',
+  Cancelled: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
+  Processing: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+};
 
 const OrderTracking = () => {
   const { user } = useAuth();
@@ -23,7 +50,6 @@ const OrderTracking = () => {
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [modalError, setModalError] = useState('');
 
-  // Fetch Role-Specific Orders Automatically
   const fetchRoleData = async () => {
     if (!user) return;
     setLoading(true);
@@ -49,7 +75,6 @@ const OrderTracking = () => {
     fetchRoleData();
   }, [user]);
 
-  // If a tracking query parameter was passed in URL, auto-track it
   useEffect(() => {
     const queryTrk = searchParams.get('trk');
     if (queryTrk) {
@@ -64,7 +89,6 @@ const OrderTracking = () => {
     const cleanCode = (trackCode || '').trim();
     if (!cleanCode) return;
 
-    // Check in currently loaded lists
     const allKnown = [...customerOrders, ...sellerOrders, ...deliveryOrders];
     const matched = allKnown.find((o) => o.trackingNumber === cleanCode || o._id === cleanCode);
     if (matched) setOrder(matched);
@@ -87,14 +111,13 @@ const OrderTracking = () => {
     trackByIdentifier(identifier);
   };
 
-  // Seller Action: Advance Order Stage
   const handleSellerUpdateStatus = async (orderId, newStatus) => {
     try {
       await API.put(`/sellers/orders/${orderId}/status`, { orderStatus: newStatus });
       setActionMessage(
         newStatus === 'Dispatched'
-          ? 'Order packed at your outlet! Marked as Dispatched.'
-          : 'Order handed over to courier for customer doorstep delivery!'
+          ? 'Order packed at your outlet and marked as Dispatched.'
+          : 'Order handed over to courier for customer doorstep delivery.'
       );
       setTimeout(() => setActionMessage(''), 4000);
       setSellerOrders(sellerOrders.map((o) => (o._id === orderId ? { ...o, orderStatus: newStatus } : o)));
@@ -103,14 +126,14 @@ const OrderTracking = () => {
     }
   };
 
-  // Delivery Action: Trigger OTP
   const handleDeliveryTriggerOtp = async (ord) => {
     setSelectedDeliveryOrder(ord);
     setOtpInput('');
+    setCashCollected(false);
     setModalError('');
     try {
       await API.post(`/delivery/orders/${ord._id}/generate-otp`);
-      setActionMessage('6-Digit Doorstep OTP dispatched to customer tracking screen!');
+      setActionMessage('6-Digit Doorstep OTP dispatched to customer tracking screen.');
       setTimeout(() => setActionMessage(''), 5000);
       fetchRoleData();
     } catch (err) {
@@ -118,7 +141,6 @@ const OrderTracking = () => {
     }
   };
 
-  // Delivery Action: Verify OTP
   const handleVerifyOtpSubmit = async (e) => {
     e.preventDefault();
     if (!otpInput.trim() || otpInput.length < 6) {
@@ -136,13 +158,13 @@ const OrderTracking = () => {
       await API.post(`/delivery/orders/${selectedDeliveryOrder._id}/verify-otp`, {
         otp: otpInput.trim(),
       });
-      setActionMessage(`Package ${selectedDeliveryOrder.trackingNumber} successfully verified & DELIVERED to doorstep!`);
+      setActionMessage(`Package ${selectedDeliveryOrder.trackingNumber} verified and marked as Delivered.`);
       setTimeout(() => setActionMessage(''), 5000);
       setSelectedDeliveryOrder(null);
       setCashCollected(false);
       fetchRoleData();
     } catch (err) {
-      setModalError(err.response?.data?.message || 'Invalid 6-digit OTP code entered. Please ask customer to check their screen.');
+      setModalError(err.response?.data?.message || 'Invalid 6-digit OTP code entered. Ask customer to check their tracking screen.');
     } finally {
       setVerifyingOtp(false);
     }
@@ -163,282 +185,281 @@ const OrderTracking = () => {
   const isCustomerView = !user || user.role === 'user';
   const isSellerView = user?.role === 'seller';
   const isDeliveryView = user?.role === 'delivery';
-
-  // Check if current user is the customer owner
-  const isOwnerOfOrder = user && order?.user && (order.user._id === user.id || order.user._id === user._id || user.role === 'user');
   const isDispatched = order && ['Dispatched', 'In Transit', 'Out for Delivery'].includes(order.orderStatus);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 pt-10 pb-16 space-y-10 animate-fadeIn">
+    <div className="max-w-6xl mx-auto space-y-8">
       
-      {/* Dynamic Role-Based Header */}
-      <div className="text-center space-y-2">
-        <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto text-indigo-400">
-          <Package className="w-7 h-7" />
+      {/* Role Header & Universal Search */}
+      <div className="border-b border-[#E6E3DC] pb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#C2410C]">
+            <Package className="w-3.5 h-3.5" />
+            <span>Shipment Dispatch & Verification</span>
+          </div>
+          <h1 className="font-display text-3xl font-medium text-[#18181B]">
+            {isDeliveryView && 'Outlet Pickup & Doorstep Handover'}
+            {isSellerView && 'Outlet Packing & Courier Dispatch'}
+            {user?.role === 'admin' && 'Global Outlet & Doorstep Logistics'}
+            {isCustomerView && 'Doorstep Order Tracking'}
+          </h1>
+          <p className="text-xs text-[#57534E]">
+            {isDeliveryView && 'Pick up packages from merchant outlets and verify customer 6-digit OTP at doorstep.'}
+            {isSellerView && 'Pack customer orders at your regional outlet and hand over to couriers.'}
+            {isCustomerView && 'Follow shipment progress from outlet confirmation to verified doorstep OTP handover.'}
+          </p>
         </div>
-        <h1 className="text-3xl font-bold text-slate-100">
-          {isDeliveryView && 'Delivery Agent • Outlet Pickup & Doorstep Handover'}
-          {isSellerView && 'Merchant Dashboard • Outlet Packing & Courier Dispatch'}
-          {user?.role === 'admin' && 'Enterprise Platform • Global Outlet & Doorstep Logistics'}
-          {isCustomerView && 'Live Doorstep Order Tracking'}
-        </h1>
-        <p className="text-xs text-slate-400">
-          {isDeliveryView && 'Pick up packages from merchant outlets and verify customer 6-digit OTP at doorstep'}
-          {isSellerView && 'Manage incoming customer orders, pack items at your outlet, and hand over to couriers'}
-          {isCustomerView && 'Track your package progress live from order confirmation to your doorstep handover with OTP'}
-        </p>
+
+        <form onSubmit={handleTrackSubmit} className="flex gap-2 w-full lg:w-auto lg:min-w-[380px]">
+          <div className="relative flex-1">
+            <label htmlFor="tracking-lookup" className="sr-only">Tracking ID</label>
+            <input
+              id="tracking-lookup"
+              type="text"
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Enter Tracking ID (e.g. TRK-...)"
+              className="w-full bg-white text-sm text-[#18181B] placeholder-[#78716C] pl-9 pr-3 py-2.5 rounded-md border border-[#D6D3CD] focus:outline-none focus:border-[#C2410C] font-mono-code"
+            />
+            <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-3" />
+          </div>
+          <button type="submit" disabled={loading} className="btn-primary py-2.5 px-4 text-xs whitespace-nowrap">
+            {loading ? 'Searching...' : 'Track'}
+          </button>
+        </form>
       </div>
 
       {actionMessage && (
-        <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-md text-[#15803D] text-xs flex items-center gap-2 font-medium">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{actionMessage}</span>
         </div>
       )}
 
-      {/* Universal Search Bar */}
-      <form onSubmit={handleTrackSubmit} className="max-w-xl mx-auto flex gap-3">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            required
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Enter Tracking ID (e.g. TRK-...)"
-            className="w-full bg-slate-900 text-sm text-slate-100 placeholder-slate-500 pl-10 pr-4 py-3 rounded-2xl border border-slate-800 focus:outline-none focus:border-indigo-500"
-          />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-        </div>
-        <button type="submit" disabled={loading} className="btn-primary py-3 px-6 text-sm font-semibold">
-          {loading ? 'Searching...' : 'Track Package'}
-        </button>
-      </form>
-
       {error && (
-        <div className="max-w-xl mx-auto p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-400 text-xs text-center flex items-center justify-center gap-2">
-          <AlertCircle className="w-4 h-4" /> {error}
+        <div className="p-3.5 bg-[#FEF2F2] border border-[#FECACA] rounded-md text-[#B91C1C] text-xs flex items-center gap-2 font-medium">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* 1. VISUAL STEPPER TIMELINE & DETAILS */}
+      {/* Active Order Timeline */}
       {order && (
-        <div className="glass-card rounded-3xl p-8 space-y-8 animate-fadeIn border border-indigo-500/30 bg-indigo-950/20 shadow-2xl shadow-indigo-500/10">
-          <div className="flex flex-wrap justify-between items-center gap-4 pb-6 border-b border-slate-800">
+        <div className="bg-white border border-[#E6E3DC] rounded-lg p-6 sm:p-8 space-y-8">
+          <div className="flex flex-wrap justify-between items-center gap-4 pb-5 border-b border-[#E6E3DC]">
             <div>
-              <div className="text-xs text-slate-400">Package Tracking ID</div>
-              <div className="text-lg font-mono font-bold text-indigo-400">{order.trackingNumber}</div>
+              <div className="text-xs text-[#78716C]">Package Tracking ID</div>
+              <div className="text-lg font-mono-code font-bold text-[#18181B]">{order.trackingNumber}</div>
             </div>
-            <div>
-              <div className="text-xs text-slate-400">Current Status</div>
-              <div className="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 text-xs font-bold rounded-full border border-indigo-500/30 uppercase">
+            <div className="text-right">
+              <div className="text-xs text-[#78716C] mb-1">Current Status</div>
+              <span className={`inline-block px-2.5 py-1 text-xs font-semibold rounded border uppercase tracking-wide ${
+                STATUS_BADGE[order.orderStatus] || STATUS_BADGE.Processing
+              }`}>
                 {order.orderStatus}
-              </div>
+              </span>
             </div>
           </div>
 
-          {/* DYNAMIC ROLE & STATUS-AWARE OTP DISPLAY */}
+          {/* Role & Status-Aware OTP Banner */}
           {order.orderStatus === 'Delivered' ? (
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-3 text-emerald-300 text-xs font-semibold">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <span>Doorstep Handover Verified with 6-Digit OTP & Successfully Delivered!</span>
+            <div className="p-4 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] flex items-center gap-3 text-[#15803D] text-xs font-semibold">
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+              <span>Doorstep Handover Verified with 6-Digit OTP and Delivered.</span>
+            </div>
+          ) : order.orderStatus === 'Cancelled' ? (
+            <div className="p-4 rounded-md bg-[#FEF2F2] border border-[#FECACA] flex items-center gap-3 text-[#B91C1C] text-xs font-semibold">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span>This order has been cancelled.</span>
             </div>
           ) : isDeliveryView ? (
-            /* DELIVERY AGENT VIEW: Never shows the OTP, only verification instructions */
-            <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 rounded-md bg-[#FFFBEB] border border-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#B45309] font-semibold text-xs">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Doorstep Handover OTP Required</span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Ask the customer to show their secret 6-digit OTP from their screen upon arrival. Enter the code in your Delivery Portal to finalize package delivery.
+                <p className="text-xs text-[#78350F]">
+                  Ask the customer for their 6-digit OTP upon arrival and verify it in your Delivery Queue.
                 </p>
               </div>
-              <div className="px-4 py-2 bg-slate-900 rounded-xl border border-amber-500/30 text-amber-400 text-xs font-semibold shrink-0">
-                🔒 OTP Held Securely by Customer
+              <div className="px-3 py-1.5 bg-white rounded border border-[#FDE68A] text-[#B45309] text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                <Lock className="w-3.5 h-3.5" />
+                <span>OTP Held by Customer</span>
               </div>
             </div>
           ) : isCustomerView && isDispatched && order.deliveryOtp ? (
-            /* CUSTOMER VIEW (DISPATCHED/IN TRANSIT): Shows active 6-digit OTP */
-            <div className="p-5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 rounded-md bg-[#FFF7ED] border border-[#FED7AA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#C2410C] font-semibold text-sm">
                   <KeyRound className="w-4 h-4" />
-                  <span>Your Secure Doorstep Delivery OTP</span>
+                  <span>Your Doorstep Delivery OTP</span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Share this 6-digit code with your courier delivery partner upon arrival at your doorstep to verify and receive your parcel:
+                <p className="text-xs text-[#57534E]">
+                  Share this 6-digit code with the courier partner upon arrival at your doorstep to confirm delivery.
                 </p>
               </div>
 
-              <div className="font-mono text-2xl font-extrabold tracking-widest text-white bg-slate-900 px-5 py-2.5 rounded-xl border border-indigo-500/40 text-center shadow-lg shadow-indigo-500/20">
+              <div className="font-mono-code text-2xl font-bold tracking-widest text-[#18181B] bg-white px-5 py-2 rounded-md border border-[#FED7AA] text-center shrink-0">
                 {order.deliveryOtp}
               </div>
             </div>
           ) : isCustomerView && order.orderStatus === 'Processing' ? (
-            /* CUSTOMER VIEW (STILL PROCESSING): Explains OTP activation */
-            <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-3 text-slate-300 text-xs">
-              <Info className="w-5 h-5 text-indigo-400 shrink-0" />
+            <div className="p-4 rounded-md bg-[#F8F7F4] border border-[#E6E3DC] flex items-center gap-3 text-[#57534E] text-xs">
+              <Info className="w-4 h-4 text-[#C2410C] shrink-0" />
               <span>
-                Order is confirmed and being packed at the merchant outlet. Your <strong className="text-indigo-300">Doorstep Delivery OTP</strong> will activate and display here once the package is dispatched to the courier.
+                Order is confirmed and being packed at the regional merchant outlet. Your <strong className="text-[#18181B]">Doorstep Delivery OTP</strong> will appear here once dispatched.
               </span>
             </div>
           ) : null}
 
-          {/* Progress Tracker Stepper */}
-          <div className="grid grid-cols-4 gap-2 text-center relative">
-            <div className={`space-y-2 ${activeStep >= 1 ? 'text-indigo-400' : 'text-slate-600'}`}>
-              <div className={`w-10 h-10 rounded-full mx-auto flex items-center justify-center font-bold text-sm ${activeStep >= 1 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/40' : 'bg-slate-800'}`}>
-                1
-              </div>
-              <div className="text-xs font-semibold">{isSellerView ? 'Order Received at Outlet' : 'Order Confirmed'}</div>
-            </div>
-
-            <div className={`space-y-2 ${activeStep >= 2 ? 'text-indigo-400' : 'text-slate-600'}`}>
-              <div className={`w-10 h-10 rounded-full mx-auto flex items-center justify-center font-bold text-sm ${activeStep >= 2 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/40' : 'bg-slate-800'}`}>
-                2
-              </div>
-              <div className="text-xs font-semibold">{isSellerView ? 'Packed at Outlet' : 'Dispatched'}</div>
-            </div>
-
-            <div className={`space-y-2 ${activeStep >= 3 ? 'text-indigo-400' : 'text-slate-600'}`}>
-              <div className={`w-10 h-10 rounded-full mx-auto flex items-center justify-center font-bold text-sm ${activeStep >= 3 ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/40' : 'bg-slate-800'}`}>
-                3
-              </div>
-              <div className="text-xs font-semibold">In Transit to Doorstep</div>
-            </div>
-
-            <div className={`space-y-2 ${activeStep >= 4 ? 'text-emerald-400' : 'text-slate-600'}`}>
-              <div className={`w-10 h-10 rounded-full mx-auto flex items-center justify-center font-bold text-sm ${activeStep >= 4 ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/40' : 'bg-slate-800'}`}>
-                4
-              </div>
-              <div className="text-xs font-semibold">Delivered at Doorstep</div>
-            </div>
+          {/* Progress Stepper */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
+            {[
+              { step: 1, label: isSellerView ? 'Received at Outlet' : 'Order Confirmed' },
+              { step: 2, label: isSellerView ? 'Packed at Outlet' : 'Dispatched' },
+              { step: 3, label: 'In Transit to Doorstep' },
+              { step: 4, label: 'Delivered at Doorstep' },
+            ].map((item) => {
+              const completed = activeStep >= item.step && order.orderStatus !== 'Cancelled';
+              const isFinal = item.step === 4 && completed;
+              return (
+                <div key={item.step} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-7 h-7 rounded flex items-center justify-center font-mono-code font-bold text-xs border ${
+                      isFinal
+                        ? 'bg-[#15803D] text-white border-[#15803D]'
+                        : completed
+                        ? 'bg-[#C2410C] text-white border-[#C2410C]'
+                        : 'bg-[#F8F7F4] text-[#78716C] border-[#E6E3DC]'
+                    }`}>
+                      {completed ? <Check className="w-3.5 h-3.5" /> : item.step}
+                    </span>
+                    <div className={`h-0.5 flex-1 ${completed ? (isFinal ? 'bg-[#15803D]' : 'bg-[#C2410C]') : 'bg-[#E6E3DC]'}`} />
+                  </div>
+                  <div className={`text-xs font-medium ${completed ? 'text-[#18181B]' : 'text-[#78716C]'}`}>
+                    {item.label}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {/* ROLE-AWARE DETAILS CARD */}
-          <div className={`grid gap-4 text-xs pt-4 border-t border-slate-800 ${isCustomerView ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
-            
-            {/* OUTLET DETAILS: DISPLAYED ONLY FOR SELLERS, COURIERS & ADMIN (NOT CUSTOMERS) */}
+          {/* Role-Aware Address Panels */}
+          <div className={`grid gap-4 text-xs pt-5 border-t border-[#E6E3DC] ${isCustomerView ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
             {!isCustomerView && (
-              <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-                <div className="text-emerald-400 font-bold flex items-center gap-1.5 text-xs">
-                  <Store className="w-4 h-4 text-emerald-400" />
-                  <span>
-                    {isSellerView ? 'Your Outlet / Warehouse Details' : 'Pickup Merchant Outlet Details'}
-                  </span>
+              <div className="p-4 rounded-md bg-[#F8F7F4] border border-[#E6E3DC] space-y-2">
+                <div className="text-[#15803D] font-semibold flex items-center gap-1.5">
+                  <Store className="w-4 h-4" />
+                  <span>{isSellerView ? 'Your Outlet / Warehouse Details' : 'Pickup Merchant Outlet'}</span>
                 </div>
-                <div className="text-slate-100 font-semibold">
+                <div className="text-[#18181B] font-semibold">
                   {order.seller?.storeName || (order.seller?.name && order.seller?.name !== 'seller' ? order.seller?.name : 'Apex Tech Hyderabad (Regional Outlet)')}
                 </div>
-                <div className="text-slate-300 leading-relaxed">
-                  Warehouse Hub: <span className="text-white font-medium">Cherlapally Industrial Area</span>, Ghatkesar Mandal, Medchal-Malkajgiri District, Telangana
+                <div className="text-[#57534E] leading-relaxed">
+                  Warehouse Hub: <span className="text-[#18181B] font-medium">Cherlapally Industrial Area</span>, Ghatkesar Mandal, Medchal-Malkajgiri, Telangana
                 </div>
-                <div className="text-emerald-400 font-mono flex items-center gap-1 text-[11px] pt-1 border-t border-slate-800/60">
+                <div className="text-[#15803D] font-mono-code flex items-center gap-1.5 pt-2 border-t border-[#E6E3DC]">
                   <Phone className="w-3 h-3" />
-                  <span>Outlet Contact: {order.seller?.phone || '+91 98765 11112'}</span>
+                  <span>{order.seller?.phone || '+91 98765 11112'}</span>
                 </div>
               </div>
             )}
 
-            {/* CUSTOMER DOORSTEP DESTINATION (DISPLAYED FOR ALL ROLES) */}
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <div className="text-indigo-400 font-bold flex items-center gap-1.5 text-xs">
-                <Home className="w-4 h-4 text-indigo-400" />
-                <span>
-                  {isCustomerView ? 'Your Doorstep Delivery Address' : 'Customer Doorstep Destination'}
-                </span>
+            <div className="p-4 rounded-md bg-[#F8F7F4] border border-[#E6E3DC] space-y-2">
+              <div className="text-[#C2410C] font-semibold flex items-center gap-1.5">
+                <Home className="w-4 h-4" />
+                <span>{isCustomerView ? 'Your Doorstep Delivery Address' : 'Customer Doorstep Destination'}</span>
               </div>
-              <div className="text-slate-100 font-semibold">
-                {order.shippingAddress?.fullName || 'Customer'} • <span className="font-mono text-emerald-400">{order.shippingAddress?.phone || '+91 98765 99999'}</span>
+              <div className="text-[#18181B] font-semibold">
+                {order.shippingAddress?.fullName || 'Customer'} · <span className="font-mono-code text-[#15803D]">{order.shippingAddress?.phone || '+91 98765 99999'}</span>
               </div>
-              <div className="text-slate-300 leading-relaxed">
+              <div className="text-[#57534E] leading-relaxed">
                 {order.shippingAddress?.houseNo && `${order.shippingAddress.houseNo}, `}
                 {order.shippingAddress?.street && `${order.shippingAddress.street}, `}
-                <span className="font-bold text-white">{order.shippingAddress?.villageOrLocality || 'Rampur Village'}</span>, {order.shippingAddress?.mandalOrTehsil || 'Ghatkesar Mandal'}, {order.shippingAddress?.district || 'Medchal-Malkajgiri'}, {order.shippingAddress?.state || 'Telangana'} - <span className="font-mono font-bold text-indigo-300">{order.shippingAddress?.pincode || '501301'}</span>
+                <span className="font-semibold text-[#18181B]">{order.shippingAddress?.villageOrLocality || 'Rampur Village'}</span>, {order.shippingAddress?.mandalOrTehsil || 'Ghatkesar Mandal'}, {order.shippingAddress?.district || 'Medchal-Malkajgiri'}, {order.shippingAddress?.state || 'Telangana'} - <span className="font-mono-code font-semibold text-[#18181B]">{order.shippingAddress?.pincode || '501301'}</span>
               </div>
               {order.shippingAddress?.landmark && (
-                <div className="text-[11px] text-slate-400 italic">
-                  Nearby Landmark: {order.shippingAddress.landmark}
+                <div className="text-[11px] text-[#78716C]">
+                  Landmark: {order.shippingAddress.landmark}
                 </div>
               )}
             </div>
-
           </div>
-
         </div>
       )}
 
-      {/* 2. ROLE ADAPTATION: DELIVERY AGENT WORKFLOW */}
+      {/* Delivery Agent Workflow */}
       {isDeliveryView && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-              <Truck className="w-5 h-5 text-indigo-400" /> Assigned Delivery Queue ({deliveryOrders.length} Packages)
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <h2 className="text-base font-semibold text-[#18181B] flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#B45309]" />
+              <span>Assigned Delivery Queue ({deliveryOrders.length})</span>
             </h2>
-            <span className="text-xs text-slate-400">Pick up from outlet & verify customer 6-digit OTP at doorstep</span>
+            <span className="text-xs text-[#78716C]">Verify 6-digit OTP at customer doorstep</span>
           </div>
 
-          <div className="glass-card rounded-3xl p-6 overflow-x-auto">
+          <div className="bg-white border border-[#E6E3DC] rounded-lg overflow-x-auto">
             {deliveryOrders.length === 0 ? (
-              <div className="p-12 text-center text-xs text-slate-400">No delivery packages in queue.</div>
+              <div className="p-12 text-center text-xs text-[#78716C]">No delivery packages in queue.</div>
             ) : (
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="text-slate-400 uppercase bg-slate-900/60">
+              <table className="w-full text-left text-xs text-[#57534E]">
+                <thead className="text-[#57534E] uppercase bg-[#F1EFEA] border-b border-[#E6E3DC]">
                   <tr>
-                    <th className="p-3">Tracking Code</th>
-                    <th className="p-3">Pickup Outlet</th>
-                    <th className="p-3">Customer Doorstep</th>
-                    <th className="p-3">Package Items</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3 text-right">Doorstep Handover</th>
+                    <th className="p-3.5 font-semibold">Tracking Code</th>
+                    <th className="p-3.5 font-semibold">Pickup Outlet</th>
+                    <th className="p-3.5 font-semibold">Customer Doorstep</th>
+                    <th className="p-3.5 font-semibold">Items</th>
+                    <th className="p-3.5 font-semibold">Status</th>
+                    <th className="p-3.5 font-semibold text-right">Handover</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-[#E6E3DC]">
                   {deliveryOrders.map((ord) => (
-                    <tr key={ord._id} className="hover:bg-slate-900/30">
-                      <td className="p-3 font-mono font-bold text-indigo-400">{ord.trackingNumber}</td>
-                      <td className="p-3">
-                        <div className="font-semibold text-emerald-400 flex items-center gap-1">
+                    <tr key={ord._id} className="hover:bg-[#F8F7F4]">
+                      <td className="p-3.5 font-mono-code font-semibold text-[#C2410C]">{ord.trackingNumber}</td>
+                      <td className="p-3.5">
+                        <div className="font-semibold text-[#15803D] flex items-center gap-1">
                           <Store className="w-3.5 h-3.5" />
-                          {ord.seller?.storeName || (ord.seller?.name && ord.seller?.name !== 'seller' ? ord.seller?.name : 'Apex Tech Hyderabad Outlet')}
+                          <span>{ord.seller?.storeName || (ord.seller?.name && ord.seller?.name !== 'seller' ? ord.seller?.name : 'Apex Tech Hyderabad Outlet')}</span>
                         </div>
-                        <div className="text-[11px] text-slate-400">Cherlapally Hub, Ghatkesar</div>
+                        <div className="text-[11px] text-[#78716C]">Cherlapally Hub, Ghatkesar</div>
                       </td>
-                      <td className="p-3">
-                        <div className="font-semibold text-slate-100">{ord.shippingAddress?.fullName || ord.user?.name || 'Customer'}</div>
-                        <div className="text-[11px] text-slate-300 truncate max-w-[220px]">
+                      <td className="p-3.5">
+                        <div className="font-semibold text-[#18181B]">{ord.shippingAddress?.fullName || ord.user?.name || 'Customer'}</div>
+                        <div className="text-[11px] text-[#57534E] truncate max-w-[220px]">
                           {ord.shippingAddress?.villageOrLocality}, {ord.shippingAddress?.mandalOrTehsil} ({ord.shippingAddress?.phone})
                         </div>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         {ord.orderItems?.map((item, i) => (
-                          <div key={i} className="truncate max-w-[150px] text-slate-200">
-                            • {item.name} <span className="text-slate-400">(x{item.quantity})</span>
+                          <div key={i} className="truncate max-w-[150px] text-[#18181B]">
+                            {item.name} <span className="text-[#78716C]">×{item.quantity}</span>
                           </div>
                         ))}
                       </td>
-                      <td className="p-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase whitespace-nowrap inline-block ${
-                          ord.isDelivered ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                          ord.orderStatus === 'Out for Delivery' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' :
-                          'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      <td className="p-3.5">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase border whitespace-nowrap inline-block ${
+                          STATUS_BADGE[ord.orderStatus] || STATUS_BADGE.Processing
                         }`}>
                           {ord.orderStatus}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3.5 text-right">
                         {ord.isDelivered ? (
-                          <span className="text-emerald-400 font-bold flex items-center gap-1 justify-end">
-                            <Check className="w-3.5 h-3.5" /> Delivered at Doorstep
+                          <span className="text-[#15803D] font-semibold inline-flex items-center gap-1">
+                            <Check className="w-3.5 h-3.5" /> Delivered
                           </span>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => handleDeliveryTriggerOtp(ord)}
-                            className="btn-primary text-xs py-2 px-3.5 inline-flex items-center gap-1.5 font-semibold cursor-pointer"
+                            className="btn-primary text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
                           >
                             <KeyRound className="w-3.5 h-3.5" />
-                            <span>Collect Doorstep OTP</span>
+                            <span>Collect OTP</span>
                           </button>
                         )}
                       </td>
@@ -451,77 +472,82 @@ const OrderTracking = () => {
         </div>
       )}
 
-      {/* 3. ROLE ADAPTATION: SELLER WORKFLOW */}
+      {/* Seller Workflow */}
       {isSellerView && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-emerald-400" /> Outlet Order Fulfillment & Dispatch ({sellerOrders.length})
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <h2 className="text-base font-semibold text-[#18181B] flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-[#15803D]" />
+              <span>Outlet Order Fulfillment & Dispatch ({sellerOrders.length})</span>
             </h2>
-            <span className="text-xs text-slate-400">Pack items at your outlet and dispatch for customer doorstep handover</span>
+            <span className="text-xs text-[#78716C]">Pack items at outlet and dispatch to courier</span>
           </div>
 
-          <div className="glass-card rounded-3xl p-6 overflow-x-auto">
+          <div className="bg-white border border-[#E6E3DC] rounded-lg overflow-x-auto">
             {sellerOrders.length === 0 ? (
-              <div className="p-12 text-center text-xs text-slate-400">No customer orders received yet.</div>
+              <div className="p-12 text-center text-xs text-[#78716C]">No customer orders received yet.</div>
             ) : (
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="text-slate-400 uppercase bg-slate-900/60">
+              <table className="w-full text-left text-xs text-[#57534E]">
+                <thead className="text-[#57534E] uppercase bg-[#F1EFEA] border-b border-[#E6E3DC]">
                   <tr>
-                    <th className="p-3">Tracking Code</th>
-                    <th className="p-3">Customer Doorstep</th>
-                    <th className="p-3">Items</th>
-                    <th className="p-3">Amount</th>
-                    <th className="p-3">Outlet Stage</th>
-                    <th className="p-3">Fulfillment Action</th>
+                    <th className="p-3.5 font-semibold">Tracking Code</th>
+                    <th className="p-3.5 font-semibold">Customer Doorstep</th>
+                    <th className="p-3.5 font-semibold">Items</th>
+                    <th className="p-3.5 font-semibold">Amount</th>
+                    <th className="p-3.5 font-semibold">Stage</th>
+                    <th className="p-3.5 font-semibold">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-[#E6E3DC]">
                   {sellerOrders.map((ord) => (
-                    <tr key={ord._id} className="hover:bg-slate-900/30">
-                      <td className="p-3 font-mono font-bold text-indigo-400">{ord.trackingNumber}</td>
-                      <td className="p-3">
-                        <div className="font-semibold text-slate-100">{ord.shippingAddress?.fullName || ord.user?.name || 'Customer'}</div>
-                        <div className="text-[11px] text-slate-400">{ord.shippingAddress?.villageOrLocality}, {ord.shippingAddress?.mandalOrTehsil}</div>
+                    <tr key={ord._id} className="hover:bg-[#F8F7F4]">
+                      <td className="p-3.5 font-mono-code font-semibold text-[#C2410C]">{ord.trackingNumber}</td>
+                      <td className="p-3.5">
+                        <div className="font-semibold text-[#18181B]">{ord.shippingAddress?.fullName || ord.user?.name || 'Customer'}</div>
+                        <div className="text-[11px] text-[#78716C]">{ord.shippingAddress?.villageOrLocality}, {ord.shippingAddress?.mandalOrTehsil}</div>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         {ord.orderItems?.map((item, idx) => (
-                          <div key={idx} className="truncate max-w-[180px] text-slate-200">
-                            • {item.name} <span className="text-slate-400">(x{item.quantity})</span>
+                          <div key={idx} className="truncate max-w-[180px] text-[#18181B]">
+                            {item.name} <span className="text-[#78716C]">×{item.quantity}</span>
                           </div>
                         ))}
                       </td>
-                      <td className="p-3 font-bold text-white">${ord.totalPrice?.toFixed(2)}</td>
-                      <td className="p-3">
-                        <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-indigo-500/20 text-indigo-300">
+                      <td className="p-3.5 font-semibold text-[#18181B] tabular-nums">${ord.totalPrice?.toFixed(2)}</td>
+                      <td className="p-3.5">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase border ${
+                          STATUS_BADGE[ord.orderStatus] || STATUS_BADGE.Processing
+                        }`}>
                           {ord.orderStatus}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         {ord.orderStatus === 'Processing' && (
                           <button
+                            type="button"
                             onClick={() => handleSellerUpdateStatus(ord._id, 'Dispatched')}
-                            className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/30 cursor-pointer"
+                            className="bg-[#15803D] hover:bg-[#166534] text-white font-semibold px-3 py-1.5 rounded text-xs inline-flex items-center gap-1.5"
                           >
                             <Check className="w-3.5 h-3.5" /> Pack at Outlet
                           </button>
                         )}
                         {ord.orderStatus === 'Dispatched' && (
                           <button
+                            type="button"
                             onClick={() => handleSellerUpdateStatus(ord._id, 'In Transit')}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 cursor-pointer"
+                            className="btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
                           >
                             <Send className="w-3.5 h-3.5" /> Handover to Courier
                           </button>
                         )}
                         {(ord.orderStatus === 'In Transit' || ord.orderStatus === 'Out for Delivery') && (
-                          <span className="text-amber-400 font-semibold text-xs flex items-center gap-1">
-                            <Truck className="w-3.5 h-3.5" /> En Route to Doorstep
+                          <span className="text-[#B45309] font-medium text-xs inline-flex items-center gap-1">
+                            <Truck className="w-3.5 h-3.5" /> En Route
                           </span>
                         )}
                         {ord.orderStatus === 'Delivered' && (
-                          <span className="text-emerald-400 font-semibold text-xs flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Delivered at Doorstep
+                          <span className="text-[#15803D] font-medium text-xs inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Delivered
                           </span>
                         )}
                       </td>
@@ -534,61 +560,68 @@ const OrderTracking = () => {
         </div>
       )}
 
-      {/* 4. ROLE ADAPTATION: CUSTOMER PLACED ORDERS */}
+      {/* Customer Placed Orders */}
       {isCustomerView && (
         <div className="space-y-4">
           {user ? (
             <>
-              <div className="flex justify-between items-center">
-                <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                  <ShoppingBag className="w-5 h-5 text-indigo-400" /> My Placed Orders ({customerOrders.length})
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h2 className="text-base font-semibold text-[#18181B] flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4 text-[#C2410C]" />
+                  <span>My Placed Orders ({customerOrders.length})</span>
                 </h2>
-                <span className="text-xs text-slate-400">Click any order to view its live shipment timeline & OTP</span>
+                <span className="text-xs text-[#78716C]">Select any order to view timeline and OTP</span>
               </div>
 
               {customerOrders.length === 0 ? (
-                <div className="glass-card rounded-3xl p-10 text-center space-y-3">
-                  <Package className="w-10 h-10 text-slate-500 mx-auto" />
-                  <p className="text-xs text-slate-400">You have no active orders under this account.</p>
+                <div className="bg-white border border-[#E6E3DC] rounded-lg p-10 text-center space-y-3">
+                  <Package className="w-8 h-8 text-[#78716C] mx-auto" />
+                  <p className="text-xs text-[#57534E]">You have no placed orders under this account.</p>
                   <Link to="/products" className="btn-primary text-xs py-2 px-4 inline-flex items-center gap-1.5">
-                    Start Shopping
+                    Browse Catalog
                   </Link>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4">
+                <div className="bg-white border border-[#E6E3DC] rounded-lg divide-y divide-[#E6E3DC]">
                   {customerOrders.map((ord) => (
                     <div
                       key={ord._id || ord.trackingNumber}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => {
                         setIdentifier(ord.trackingNumber);
                         trackByIdentifier(ord.trackingNumber);
                       }}
-                      className="glass-card p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:border-indigo-500/50 transition-all group"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          setIdentifier(ord.trackingNumber);
+                          trackByIdentifier(ord.trackingNumber);
+                        }
+                      }}
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-[#F8F7F4] transition-colors group"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-sm text-indigo-400 group-hover:text-indigo-300">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono-code font-semibold text-sm text-[#C2410C]">
                             {ord.trackingNumber}
                           </span>
-                          <span className="text-xs text-slate-400">
-                            • {new Date(ord.createdAt || Date.now()).toLocaleDateString()}
+                          <span className="text-xs text-[#78716C]">
+                            {new Date(ord.createdAt || Date.now()).toLocaleDateString()}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-300">
-                          {ord.orderItems?.length || 1} Item(s) • Total Paid: <span className="font-bold text-white">${ord.totalPrice?.toFixed(2) || '299.99'}</span>
+                        <div className="text-xs text-[#57534E] tabular-nums">
+                          {ord.orderItems?.length || 1} Item(s) · Total: <span className="font-semibold text-[#18181B]">${ord.totalPrice?.toFixed(2) || '299.99'}</span>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                          ord.orderStatus === 'Delivered' ? 'bg-emerald-500/20 text-emerald-300' :
-                          ord.orderStatus === 'In Transit' ? 'bg-indigo-500/20 text-indigo-300' :
-                          'bg-amber-500/20 text-amber-300'
+                        <span className={`px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase border ${
+                          STATUS_BADGE[ord.orderStatus] || STATUS_BADGE.Processing
                         }`}>
                           {ord.orderStatus || 'Processing'}
                         </span>
-                        <div className="flex items-center gap-1 text-xs font-semibold text-indigo-400 group-hover:translate-x-1 transition-transform">
-                          <span>View Timeline & OTP</span>
+                        <div className="flex items-center gap-1 text-xs font-semibold text-[#18181B] group-hover:text-[#C2410C] transition-colors">
+                          <span>View Timeline</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </div>
                       </div>
@@ -598,15 +631,15 @@ const OrderTracking = () => {
               )}
             </>
           ) : (
-            <div className="glass-card rounded-3xl p-8 text-center space-y-3 border border-slate-800">
-              <Lock className="w-8 h-8 text-indigo-400 mx-auto" />
-              <h3 className="text-base font-bold text-slate-100">Sign In to View Your Placed Orders</h3>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Please login with your customer account to view your past orders, or enter your Tracking Number above to track a specific delivery.
+            <div className="bg-white border border-[#E6E3DC] rounded-lg p-8 text-center space-y-3">
+              <Lock className="w-7 h-7 text-[#57534E] mx-auto" />
+              <h2 className="text-base font-semibold text-[#18181B]">Sign In to View Your Orders</h2>
+              <p className="text-xs text-[#57534E] max-w-md mx-auto">
+                Sign in with your customer account to view placed orders, or enter a tracking code above to look up a specific delivery.
               </p>
               <div className="pt-2">
-                <Link to="/login" className="btn-primary text-xs py-2.5 px-6 inline-block">
-                  Sign In to My Account
+                <Link to="/login" className="btn-primary text-xs py-2.5 px-5 inline-block">
+                  Sign In
                 </Link>
               </div>
             </div>
@@ -614,42 +647,46 @@ const OrderTracking = () => {
         </div>
       )}
 
-      {/* DELIVERY OTP VERIFICATION MODAL */}
+      {/* Delivery OTP Verification Modal */}
       {selectedDeliveryOrder && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-6 rounded-3xl space-y-5 border border-indigo-500/40 shadow-2xl shadow-indigo-500/20 animate-fadeIn">
-            <div className="text-center space-y-2">
-              <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto text-indigo-400">
-                <KeyRound className="w-7 h-7" />
+        <div className="fixed inset-0 z-50 bg-[#18181B]/60 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-white border border-[#E6E3DC] max-w-md w-full p-6 rounded-lg space-y-5 shadow-lg">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 border-b border-[#E6E3DC] pb-3">
+                <div className="w-10 h-10 bg-[#FFF7ED] border border-[#FED7AA] rounded-md flex items-center justify-center text-[#C2410C] shrink-0">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-[#18181B]">Verify Customer Doorstep OTP</h3>
+                  <p className="text-xs text-[#57534E]">
+                    Tracking: <span className="font-mono-code font-semibold text-[#C2410C]">{selectedDeliveryOrder.trackingNumber}</span>
+                  </p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-100">Verify Customer Doorstep OTP</h3>
-              <p className="text-xs text-slate-400">
-                Tracking: <span className="font-mono font-bold text-indigo-400">{selectedDeliveryOrder.trackingNumber}</span>
-              </p>
-              <div className="p-3 bg-slate-900 rounded-xl text-left text-xs text-slate-300 space-y-1">
-                <div><span className="text-slate-400">Recipient:</span> <span className="font-bold text-white">{selectedDeliveryOrder.shippingAddress?.fullName || 'Customer'}</span></div>
-                <div><span className="text-slate-400">Doorstep:</span> {selectedDeliveryOrder.shippingAddress?.villageOrLocality}, {selectedDeliveryOrder.shippingAddress?.mandalOrTehsil} ({selectedDeliveryOrder.shippingAddress?.phone})</div>
+
+              <div className="p-3 bg-[#F8F7F4] border border-[#E6E3DC] rounded text-xs text-[#57534E] space-y-1">
+                <div><span className="text-[#78716C]">Recipient:</span> <span className="font-semibold text-[#18181B]">{selectedDeliveryOrder.shippingAddress?.fullName || 'Customer'}</span></div>
+                <div><span className="text-[#78716C]">Doorstep:</span> {selectedDeliveryOrder.shippingAddress?.villageOrLocality}, {selectedDeliveryOrder.shippingAddress?.mandalOrTehsil} ({selectedDeliveryOrder.shippingAddress?.phone})</div>
                 {selectedDeliveryOrder.shippingAddress?.landmark && (
-                  <div className="text-[11px] text-slate-400 italic">Landmark: {selectedDeliveryOrder.shippingAddress.landmark}</div>
+                  <div className="text-[11px] text-[#78716C]">Landmark: {selectedDeliveryOrder.shippingAddress.landmark}</div>
                 )}
               </div>
 
-              {/* COD Payment Collection Alert */}
               {(selectedDeliveryOrder.paymentMethod === 'Cash on Delivery' || !selectedDeliveryOrder.isPaid) && (
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs space-y-2 text-left animate-fadeIn">
-                  <div className="flex justify-between items-center font-bold text-amber-300">
-                    <span className="flex items-center gap-1.5"><Truck className="w-4 h-4 text-amber-400" /> Cash on Delivery (COD)</span>
-                    <span className="text-sm font-extrabold text-white">${selectedDeliveryOrder.totalPrice?.toFixed(2)}</span>
+                <div className="p-3.5 bg-[#FFFBEB] border border-[#FDE68A] rounded-md text-xs space-y-2">
+                  <div className="flex justify-between items-center font-semibold text-[#B45309]">
+                    <span className="flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Cash on Delivery Due</span>
+                    <span className="text-sm font-bold text-[#18181B] tabular-nums">${selectedDeliveryOrder.totalPrice?.toFixed(2)}</span>
                   </div>
-                  <p className="text-[11px] text-amber-200/90 leading-relaxed">
-                    ⚠️ <strong>Payment Due:</strong> Please collect <strong>${selectedDeliveryOrder.totalPrice?.toFixed(2)}</strong> cash payment from the customer before completing delivery.
+                  <p className="text-[11px] text-[#78350F]">
+                    Collect <strong>${selectedDeliveryOrder.totalPrice?.toFixed(2)}</strong> cash payment from the customer before completing delivery.
                   </p>
-                  <label className="flex items-center gap-2 pt-1 cursor-pointer select-none text-slate-200 font-semibold text-xs bg-slate-950/60 p-2 rounded-xl border border-amber-500/20">
+                  <label className="flex items-center gap-2 pt-1 cursor-pointer select-none text-[#18181B] font-medium text-xs bg-white p-2 rounded border border-[#FDE68A]">
                     <input
                       type="checkbox"
                       checked={cashCollected}
                       onChange={(e) => setCashCollected(e.target.checked)}
-                      className="w-4 h-4 rounded accent-amber-500 cursor-pointer"
+                      className="w-4 h-4 accent-[#C2410C] cursor-pointer"
                     />
                     <span>I confirm cash payment of ${selectedDeliveryOrder.totalPrice?.toFixed(2)} is collected</span>
                   </label>
@@ -658,45 +695,46 @@ const OrderTracking = () => {
             </div>
 
             {modalError && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-xs flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded text-[#B91C1C] text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{modalError}</span>
               </div>
             )}
 
             <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs text-slate-300 font-semibold mb-1 text-center">
-                  Enter 6-Digit OTP provided by customer at doorstep:
+                <label htmlFor="tracking-otp-input" className="block text-xs text-[#18181B] font-semibold mb-1.5 text-center">
+                  Enter 6-Digit OTP Provided by Customer
                 </label>
                 <input
+                  id="tracking-otp-input"
                   type="text"
                   required
                   maxLength={6}
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-                  placeholder="e.g. 849201"
-                  className="w-full bg-slate-950 text-center tracking-[0.5em] text-2xl font-mono font-extrabold text-indigo-400 py-3 rounded-2xl border border-indigo-500/50 focus:outline-none focus:border-indigo-400 shadow-inner"
+                  placeholder="849201"
+                  className="w-full bg-[#F8F7F4] text-center tracking-[0.4em] text-2xl font-mono-code font-bold text-[#18181B] py-3 rounded-md border border-[#D6D3CD] focus:outline-none focus:bg-white focus:border-[#C2410C]"
                 />
-                <p className="text-[10px] text-slate-500 text-center mt-1.5">
-                  The customer views this code on their live order tracking screen.
+                <p className="text-[11px] text-[#78716C] text-center mt-1.5">
+                  The customer sees this code on their live order tracking screen.
                 </p>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setSelectedDeliveryOrder(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold"
+                  className="flex-1 btn-secondary py-2.5 text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={verifyingOtp || otpInput.length < 6}
-                  className="flex-1 btn-primary py-2.5 text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="flex-1 btn-primary py-2.5 text-xs"
                 >
-                  {verifyingOtp ? 'Verifying...' : 'Confirm Doorstep Handover'}
+                  {verifyingOtp ? 'Verifying...' : 'Confirm Handover'}
                 </button>
               </div>
             </form>

@@ -17,15 +17,20 @@ import {
   ChevronDown,
   ArrowRight,
   User,
-  Settings,
 } from 'lucide-react';
+
+const ROLE_LABELS = {
+  admin: 'Administrator',
+  seller: 'Merchant',
+  delivery: 'Delivery Partner',
+  user: 'Customer',
+};
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const { cart } = useCart();
   const { wishlist } = useWishlist();
   const [searchQuery, setSearchQuery] = useState('');
-  const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
@@ -36,15 +41,6 @@ const Navbar = () => {
   const totalCartCount = cart?.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
   const wishlistCount = wishlist?.products?.length || 0;
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -69,23 +65,19 @@ const Navbar = () => {
     navigate('/login', { replace: true });
   };
 
+  const isActive = (path) => location.pathname === path;
+
   return (
-    <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80 shadow-lg shadow-black/20'
-          : 'bg-transparent border-b border-transparent'
-      }`}
-    >
+    <header className="sticky top-0 z-50 bg-white border-b border-[#E6E3DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+        <div className="flex items-center justify-between h-16 gap-4">
           
-          {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+          {/* Brand Wordmark */}
+          <Link to="/" className="flex items-center gap-2.5 flex-shrink-0">
+            <span className="w-8 h-8 rounded bg-[#18181B] flex items-center justify-center font-bold text-white text-sm tracking-tight">
               B
-            </div>
-            <span className="text-xl sm:text-2xl font-black tracking-tight gradient-text">
+            </span>
+            <span className="font-display text-xl font-semibold tracking-tight text-[#18181B]">
               BharatKart
             </span>
           </Link>
@@ -93,27 +85,39 @@ const Navbar = () => {
           {/* Search Bar - Desktop */}
           <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md mx-6">
             <div className="relative w-full">
+              <label htmlFor="desktop-search" className="sr-only">Search products</label>
               <input
+                id="desktop-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products, brands, luxury items..."
-                className="w-full bg-slate-900/60 text-slate-100 placeholder-slate-500 text-sm pl-10 pr-4 py-2.5 rounded-full border border-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                placeholder="Search products, brands, or categories..."
+                className="w-full bg-[#F8F7F4] text-[#18181B] placeholder-[#78716C] text-sm pl-9 pr-4 py-2 rounded-md border border-[#E6E3DC] focus:outline-none focus:bg-white focus:border-[#C2410C] transition-colors"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
             </div>
           </form>
 
-          {/* Action Links */}
-          <div className="flex items-center gap-4 sm:gap-5">
-            <Link to="/products" className="text-sm font-medium text-slate-300 hover:text-indigo-400 transition-colors hidden sm:block">
-              Shop All
+          {/* Primary Navigation */}
+          <nav className="flex items-center gap-3 sm:gap-5" aria-label="Main navigation">
+            <Link
+              to="/products"
+              className={`text-sm font-medium transition-colors hidden sm:block py-1 border-b-2 ${
+                isActive('/products')
+                  ? 'text-[#C2410C] border-[#C2410C]'
+                  : 'text-[#57534E] border-transparent hover:text-[#18181B]'
+              }`}
+            >
+              Catalog
             </Link>
 
-            {/* Unified Role-Aware Track Orders Button */}
             <Link
               to="/track-order"
-              className="text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1.5 bg-indigo-500/10 px-3.5 py-1.5 rounded-full border border-indigo-500/30 shadow-lg shadow-indigo-500/10"
+              className={`text-sm font-medium transition-colors flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border ${
+                isActive('/track-order')
+                  ? 'bg-[#FFF7ED] border-[#FED7AA] text-[#C2410C]'
+                  : 'bg-[#F8F7F4] border-[#E6E3DC] text-[#18181B] hover:border-[#D6D3CD]'
+              }`}
             >
               <Package className="w-4 h-4" />
               <span className="hidden sm:inline">Track Orders</span>
@@ -122,279 +126,270 @@ const Navbar = () => {
             {user?.role === 'delivery' ? (
               <Link
                 to="/delivery/portal"
-                className="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-amber-500/20 transition-colors"
+                className="px-3 py-1.5 rounded-md bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#FEF3C7] transition-colors"
               >
                 <Truck className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Delivery Station</span>
               </Link>
             ) : (
-              <>
-                {/* Wishlist Icon */}
-                <Link to="/wishlist" className="relative p-2 text-slate-300 hover:text-pink-400 transition-colors">
-                  <Heart className="w-6 h-6" />
+              <div className="flex items-center gap-1 sm:gap-2">
+                <Link
+                  to="/wishlist"
+                  aria-label={`Wishlist (${wishlistCount} items)`}
+                  className="relative p-2 text-[#57534E] hover:text-[#18181B] rounded-md hover:bg-[#F1EFEA] transition-colors"
+                >
+                  <Heart className="w-5 h-5" />
                   {wishlistCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-pink-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                    <span className="absolute top-0.5 right-0.5 bg-[#C2410C] text-white text-[10px] font-bold min-w-[16px] h-4 px-1 rounded flex items-center justify-center tabular-nums">
                       {wishlistCount}
                     </span>
                   )}
                 </Link>
 
-                {/* Cart Icon */}
-                <Link to="/cart" className="relative p-2 text-slate-300 hover:text-indigo-400 transition-colors">
-                  <ShoppingBag className="w-6 h-6" />
+                <Link
+                  to="/cart"
+                  aria-label={`Shopping cart (${totalCartCount} items)`}
+                  className="relative p-2 text-[#57534E] hover:text-[#18181B] rounded-md hover:bg-[#F1EFEA] transition-colors"
+                >
+                  <ShoppingBag className="w-5 h-5" />
                   {totalCartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-indigo-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                    <span className="absolute top-0.5 right-0.5 bg-[#18181B] text-white text-[10px] font-bold min-w-[16px] h-4 px-1 rounded flex items-center justify-center tabular-nums">
                       {totalCartCount}
                     </span>
                   )}
                 </Link>
-              </>
+              </div>
             )}
 
-            {/* USER PROFILE AVATAR & DROPDOWN MENU */}
+            {/* User Account Menu */}
             {user ? (
               <div className="relative" ref={dropdownRef}>
                 <button
+                  type="button"
                   onClick={() => setShowDropdown(!showDropdown)}
-                  className="flex items-center gap-2 pl-2 border-l border-slate-800 hover:opacity-90 transition-opacity cursor-pointer group"
+                  aria-expanded={showDropdown}
+                  aria-haspopup="true"
+                  className="flex items-center gap-2 pl-3 border-l border-[#E6E3DC] hover:opacity-85 transition-opacity"
                 >
-                  <div className="relative">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center font-bold text-sm text-white shadow-md shadow-indigo-500/30 ring-2 ring-indigo-500/40 group-hover:scale-105 transition-transform">
-                      {user.name.charAt(0).toUpperCase()}
-                    </div>
-                    {/* Glowing Online Indicator */}
-                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-pulse" />
+                  <div className="w-8 h-8 rounded bg-[#18181B] flex items-center justify-center font-semibold text-xs text-white">
+                    {user.name.charAt(0).toUpperCase()}
                   </div>
 
                   <div className="hidden sm:block text-left">
-                    <div className="text-xs font-bold text-slate-200 leading-tight group-hover:text-indigo-300 transition-colors">
+                    <div className="text-xs font-semibold text-[#18181B] leading-tight">
                       {user.name}
                     </div>
-                    <div className="text-[10px] text-indigo-400 font-semibold uppercase flex items-center gap-1">
-                      <span>{user.role}</span>
-                      <ChevronDown className="w-3 h-3 text-slate-400 group-hover:translate-y-0.5 transition-transform" />
+                    <div className="text-[11px] text-[#78716C] flex items-center gap-1">
+                      <span>{ROLE_LABELS[user.role] || user.role}</span>
+                      <ChevronDown className="w-3 h-3" />
                     </div>
                   </div>
                 </button>
 
-                {/* DROPDOWN POPOVER PANEL */}
                 {showDropdown && (
-                  <div className="absolute right-0 mt-3 w-80 rounded-3xl glass-card border border-indigo-500/30 shadow-2xl shadow-indigo-500/20 py-4 px-3 space-y-3 animate-fadeIn z-50 bg-slate-950/95 backdrop-blur-xl">
-                    
-                    {/* User Header Profile Card */}
-                    <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="font-bold text-sm text-white">{user.name}</div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          user.role === 'admin' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                          user.role === 'seller' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                          user.role === 'delivery' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                          'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
-                        }`}>
-                          {user.role === 'admin' ? '👑 Administrator' :
-                           user.role === 'seller' ? '🏪 Verified Merchant' :
-                           user.role === 'delivery' ? '🚚 Delivery Partner' :
-                           '⭐ Verified Customer'}
+                  <div className="absolute right-0 mt-2 w-72 rounded-lg bg-white border border-[#E6E3DC] shadow-sm py-2 z-50">
+                    <div className="px-4 py-3 border-b border-[#E6E3DC] space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-[#18181B] truncate">{user.name}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-[#F1EFEA] text-[#57534E] border border-[#E6E3DC]">
+                          {ROLE_LABELS[user.role] || user.role}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 truncate">{user.email}</div>
+                      <div className="text-xs text-[#78716C] truncate">{user.email}</div>
                     </div>
 
-                    {/* Quick Useful Actions */}
-                    <div className="space-y-1 text-xs">
-                      
-                      {/* Edit Profile & Address */}
+                    <div className="py-1.5 px-2 space-y-0.5 text-xs">
                       <Link
                         to="/profile"
                         onClick={() => setShowDropdown(false)}
-                        className="flex items-center justify-between p-2.5 rounded-xl text-slate-200 hover:bg-slate-900 hover:text-indigo-400 transition-colors group"
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#18181B] hover:bg-[#F8F7F4] transition-colors"
                       >
                         <span className="flex items-center gap-2.5 font-medium">
-                          <User className="w-4 h-4 text-indigo-400" />
-                          <span>Profile, Address & Phone Settings</span>
+                          <User className="w-4 h-4 text-[#57534E]" />
+                          <span>Account & Address Settings</span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#78716C]" />
                       </Link>
 
                       <Link
                         to="/track-order"
                         onClick={() => setShowDropdown(false)}
-                        className="flex items-center justify-between p-2.5 rounded-xl text-slate-200 hover:bg-slate-900 hover:text-indigo-400 transition-colors group"
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#18181B] hover:bg-[#F8F7F4] transition-colors"
                       >
                         <span className="flex items-center gap-2.5 font-medium">
-                          <Package className="w-4 h-4 text-indigo-400" />
-                          <span>Track My Orders & Delivery OTP</span>
+                          <Package className="w-4 h-4 text-[#57534E]" />
+                          <span>Orders & Delivery OTP</span>
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#78716C]" />
                       </Link>
 
                       <Link
                         to="/wishlist"
                         onClick={() => setShowDropdown(false)}
-                        className="flex items-center justify-between p-2.5 rounded-xl text-slate-200 hover:bg-slate-900 hover:text-pink-400 transition-colors group"
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#18181B] hover:bg-[#F8F7F4] transition-colors"
                       >
                         <span className="flex items-center gap-2.5 font-medium">
-                          <Heart className="w-4 h-4 text-pink-400" />
-                          <span>Saved Wishlist Items</span>
+                          <Heart className="w-4 h-4 text-[#57534E]" />
+                          <span>Saved Items</span>
                         </span>
-                        <span className="font-bold text-pink-400 text-[11px]">{wishlistCount}</span>
+                        <span className="font-mono-code font-semibold text-[#57534E]">{wishlistCount}</span>
                       </Link>
 
                       <Link
                         to="/cart"
                         onClick={() => setShowDropdown(false)}
-                        className="flex items-center justify-between p-2.5 rounded-xl text-slate-200 hover:bg-slate-900 hover:text-indigo-400 transition-colors group"
+                        className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#18181B] hover:bg-[#F8F7F4] transition-colors"
                       >
                         <span className="flex items-center gap-2.5 font-medium">
-                          <ShoppingBag className="w-4 h-4 text-indigo-400" />
-                          <span>Shopping Cart & Checkout</span>
+                          <ShoppingBag className="w-4 h-4 text-[#57534E]" />
+                          <span>Shopping Cart</span>
                         </span>
-                        <span className="font-bold text-indigo-400 text-[11px]">{totalCartCount}</span>
+                        <span className="font-mono-code font-semibold text-[#57534E]">{totalCartCount}</span>
                       </Link>
 
-                      {/* Merchant Portal (Seller or Admin) */}
                       {(user.role === 'seller' || user.role === 'admin') && (
                         <Link
                           to="/seller/dashboard"
                           onClick={() => setShowDropdown(false)}
-                          className="flex items-center justify-between p-2.5 rounded-xl text-emerald-400 hover:bg-slate-900 hover:text-emerald-300 transition-colors group border border-emerald-500/20 bg-emerald-500/5 mt-1"
+                          className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] transition-colors mt-1"
                         >
                           <span className="flex items-center gap-2.5 font-semibold">
                             <Store className="w-4 h-4" />
-                            <span>Merchant Seller Dashboard</span>
+                            <span>Merchant Dashboard</span>
                           </span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       )}
 
-                      {/* Delivery Portal (Delivery Agent or Admin) */}
                       {(user.role === 'delivery' || user.role === 'admin') && (
                         <Link
                           to="/delivery/portal"
                           onClick={() => setShowDropdown(false)}
-                          className="flex items-center justify-between p-2.5 rounded-xl text-amber-400 hover:bg-slate-900 hover:text-amber-300 transition-colors group border border-amber-500/20 bg-amber-500/5 mt-1"
+                          className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#B45309] bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] transition-colors mt-1"
                         >
                           <span className="flex items-center gap-2.5 font-semibold">
                             <Truck className="w-4 h-4" />
-                            <span>Delivery Agent Station</span>
+                            <span>Delivery Station</span>
                           </span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       )}
 
-                      {/* Admin Portal (Admin Only) */}
                       {user.role === 'admin' && (
                         <Link
                           to="/admin"
                           onClick={() => setShowDropdown(false)}
-                          className="flex items-center justify-between p-2.5 rounded-xl text-purple-400 hover:bg-slate-900 hover:text-purple-300 transition-colors group border border-purple-500/20 bg-purple-500/5 mt-1"
+                          className="flex items-center justify-between px-2.5 py-2 rounded-md text-[#C2410C] bg-[#FFF7ED] hover:bg-[#FFEDD5] border border-[#FED7AA] transition-colors mt-1"
                         >
                           <span className="flex items-center gap-2.5 font-semibold">
                             <Shield className="w-4 h-4" />
-                            <span>Platform Admin Control</span>
+                            <span>Platform Administration</span>
                           </span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       )}
                     </div>
 
-                    {/* Sign Out Button */}
-                    <div className="pt-2 border-t border-slate-800/80">
+                    <div className="pt-1.5 px-2 border-t border-[#E6E3DC]">
                       <button
+                        type="button"
                         onClick={handleLogout}
-                        className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 font-semibold text-xs transition-colors cursor-pointer border border-rose-500/20"
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-[#B91C1C] hover:bg-[#FEF2F2] font-semibold text-xs transition-colors"
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out of Account</span>
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Sign Out</span>
                       </button>
                     </div>
-
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 pl-2 border-l border-[#E6E3DC]">
                 <Link
                   to="/login"
-                  className="text-sm font-semibold text-slate-300 hover:text-white transition-colors"
+                  className="text-sm font-medium text-[#57534E] hover:text-[#18181B] transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
-                  className="btn-primary text-xs py-2 px-4 font-semibold shadow-md shadow-indigo-500/20"
+                  className="btn-primary text-xs py-2 px-3.5"
                 >
                   Register
                 </Link>
               </div>
             )}
 
-            {/* Mobile Menu Button */}
+            {/* Mobile Menu Toggle */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-slate-400 hover:text-slate-100 md:hidden"
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              className="p-2 text-[#57534E] hover:text-[#18181B] md:hidden rounded-md hover:bg-[#F1EFEA]"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-
-          </div>
+          </nav>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden glass-card border-b border-slate-800 px-4 pt-2 pb-6 space-y-4 animate-fadeIn">
+        <div className="md:hidden bg-white border-t border-[#E6E3DC] px-4 py-4 space-y-4">
           <form onSubmit={handleSearchSubmit}>
             <div className="relative">
+              <label htmlFor="mobile-search" className="sr-only">Search products</label>
               <input
+                id="mobile-search"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products..."
-                className="w-full bg-slate-900 text-slate-100 text-sm pl-10 pr-4 py-2.5 rounded-full border border-slate-800 focus:outline-none"
+                className="w-full bg-[#F8F7F4] text-[#18181B] text-sm pl-9 pr-4 py-2 rounded-md border border-[#E6E3DC] focus:outline-none focus:border-[#C2410C]"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
             </div>
           </form>
 
-          <div className="flex flex-col space-y-2 text-sm font-semibold">
+          <div className="flex flex-col space-y-1 text-sm font-medium">
             <Link
               to="/products"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-900 text-slate-300"
+              className="px-3 py-2 rounded-md hover:bg-[#F8F7F4] text-[#18181B]"
             >
-              Shop All Products
+              Catalog
             </Link>
             <Link
               to="/track-order"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl hover:bg-slate-900 text-indigo-400 font-bold"
+              className="px-3 py-2 rounded-md hover:bg-[#F8F7F4] text-[#C2410C] font-semibold"
             >
-              Track Orders & Doorstep OTP
+              Track Orders & Delivery OTP
             </Link>
             {user && (
               <Link
                 to="/profile"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl hover:bg-slate-900 text-slate-300"
+                className="px-3 py-2 rounded-md hover:bg-[#F8F7F4] text-[#18181B]"
               >
-                Profile & Address Settings
+                Account & Address Settings
               </Link>
             )}
             {user?.role === 'seller' && (
               <Link
                 to="/seller/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                className="px-3 py-2 rounded-md bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]"
               >
-                Merchant Seller Dashboard
+                Merchant Dashboard
               </Link>
             )}
             {user?.role === 'delivery' && (
               <Link
                 to="/delivery/portal"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                className="px-3 py-2 rounded-md bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]"
               >
                 Delivery Agent Station
               </Link>
@@ -403,9 +398,9 @@ const Navbar = () => {
               <Link
                 to="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                className="px-3 py-2 rounded-md bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]"
               >
-                Platform Admin Control
+                Platform Administration
               </Link>
             )}
           </div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import API from '../../services/api';
-import { User, Phone, Mail, Lock, Home, Store, Truck, ShieldCheck, CheckCircle2, AlertCircle, Save, Building2, MapPin, Eye, EyeOff, AlertTriangle, ExternalLink, Loader2 } from 'lucide-react';
+import { User, Lock, Home, ShieldCheck, CheckCircle2, AlertCircle, Save, Eye, EyeOff, AlertTriangle, Mail, Loader2 } from 'lucide-react';
 
 const INDIAN_STATES = [
   'Telangana',
@@ -51,7 +51,6 @@ const Profile = () => {
   // Email Verification Resend State
   const [sendingVerification, setSendingVerification] = useState(false);
   const [verificationToast, setVerificationToast] = useState('');
-  const [directVerificationUrl, setDirectVerificationUrl] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -96,13 +95,9 @@ const Profile = () => {
   const handleSendVerification = async () => {
     setSendingVerification(true);
     setVerificationToast('');
-    setDirectVerificationUrl('');
     try {
-      const { data } = await API.post('/auth/resend-verification', { email: user.email });
-      setVerificationToast('Verification link sent to your email!');
-      if (data.data?.verificationUrl) {
-        setDirectVerificationUrl(data.data.verificationUrl);
-      }
+      await API.post('/auth/resend-verification', { email: user.email });
+      setVerificationToast('Verification link sent to your email inbox. Please check your email.');
       setTimeout(() => setVerificationToast(''), 8000);
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to send verification link');
@@ -146,18 +141,16 @@ const Profile = () => {
       }
 
       const { data } = await API.put('/users/profile', payload);
-      
-      // Instantly update navbar and global auth context in real time
+
       if (data.data) {
         updateUser(data.data);
       }
 
-      // Reset password fields
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
 
-      setSuccessMessage('Your profile, password, and address details have been updated successfully!');
+      setSuccessMessage('Your profile, password, and address details have been updated.');
       setTimeout(() => setSuccessMessage(''), 5000);
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to update profile details');
@@ -167,62 +160,54 @@ const Profile = () => {
   };
 
   if (loading) {
-    return <div className="max-w-3xl mx-auto px-4 py-16 h-96 glass-card rounded-3xl animate-pulse" />;
+    return <div className="max-w-3xl mx-auto h-96 bg-white border border-[#E6E3DC] rounded-lg animate-pulse" />;
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
+    <div className="max-w-3xl mx-auto space-y-6">
       
       {/* Header */}
-      <div className="text-center space-y-2">
-        <div className="w-16 h-16 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-3xl mx-auto flex items-center justify-center font-bold text-2xl text-white shadow-xl shadow-indigo-500/20">
+      <div className="flex items-center gap-4 border-b border-[#E6E3DC] pb-5">
+        <div className="w-12 h-12 bg-[#18181B] rounded-md flex items-center justify-center font-bold text-lg text-white shrink-0">
           {formData.name ? formData.name.charAt(0).toUpperCase() : 'U'}
         </div>
-        <h1 className="text-3xl font-bold text-slate-100">
-          {isCustomer && 'My Account & Doorstep Address Settings'}
-          {isSeller && 'Merchant Store & Outlet Profile'}
-          {isDelivery && 'Delivery Partner Profile & Hub Settings'}
-          {isAdmin && 'Platform Administrator Profile'}
-        </h1>
-        <p className="text-xs text-slate-400">
-          Manage your personal credentials, contact phone, security password, and Indian delivery address.
-        </p>
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-medium text-[#18181B]">
+            {isCustomer && 'Account & Doorstep Address'}
+            {isSeller && 'Merchant Store & Outlet Profile'}
+            {isDelivery && 'Delivery Partner Profile & Hub'}
+            {isAdmin && 'Platform Administrator Profile'}
+          </h1>
+          <p className="text-xs text-[#57534E] mt-0.5">
+            Manage personal credentials, phone number, security password, and primary Indian address.
+          </p>
+        </div>
       </div>
 
-      {/* EMAIL VERIFICATION STATUS CARD */}
-      <div className={`p-5 rounded-3xl border ${
+      {/* Email Verification Status */}
+      <div className={`p-4 rounded-lg border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
         user?.isEmailVerified
-          ? 'bg-emerald-500/10 border-emerald-500/30'
-          : 'bg-amber-500/10 border-amber-500/30'
-      } flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fadeIn`}>
+          ? 'bg-[#F0FDF4] border-[#BBF7D0]'
+          : 'bg-[#FFFBEB] border-[#FDE68A]'
+      }`}>
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {user?.isEmailVerified ? (
-              <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 text-xs font-bold rounded-full border border-emerald-500/30 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Email Verified
+              <span className="px-2 py-0.5 bg-white text-[#15803D] text-xs font-semibold rounded border border-[#BBF7D0] inline-flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> Email Verified
               </span>
             ) : (
-              <span className="px-3 py-1 bg-amber-500/20 text-amber-300 text-xs font-bold rounded-full border border-amber-500/30 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400" /> Email Not Verified
+              <span className="px-2 py-0.5 bg-white text-[#B45309] text-xs font-semibold rounded border border-[#FDE68A] inline-flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5" /> Email Not Verified
               </span>
             )}
-            <span className="text-xs text-slate-300 font-mono">{user?.email}</span>
+            <span className="text-xs text-[#18181B] font-mono-code">{user?.email}</span>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#57534E]">
             {user?.isEmailVerified
-              ? 'Your email address is verified. You will receive real-time order alerts and doorstep OTP updates.'
-              : 'Your email address is not verified yet. Verify your email to secure your account.'}
+              ? 'Your email address is verified for order notifications and security alerts.'
+              : 'Verify your email address to secure your account.'}
           </p>
-
-          {directVerificationUrl && (
-            <div className="pt-2 text-xs text-slate-300">
-              <span className="text-slate-400">Direct Link: </span>
-              <a href={directVerificationUrl} className="text-indigo-400 hover:underline font-mono inline-flex items-center gap-1">
-                <span>{directVerificationUrl}</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          )}
         </div>
 
         {!user?.isEmailVerified && (
@@ -230,7 +215,7 @@ const Profile = () => {
             type="button"
             onClick={handleSendVerification}
             disabled={sendingVerification}
-            className="btn-primary py-2 px-4 text-xs font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer shadow-md"
+            className="btn-primary py-2 px-3.5 text-xs whitespace-nowrap inline-flex items-center gap-1.5"
           >
             {sendingVerification ? (
               <>
@@ -240,7 +225,7 @@ const Profile = () => {
             ) : (
               <>
                 <Mail className="w-3.5 h-3.5" />
-                <span>Verify Email</span>
+                <span>Send Verification Email</span>
               </>
             )}
           </button>
@@ -248,85 +233,81 @@ const Profile = () => {
       </div>
 
       {verificationToast && (
-        <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-md text-[#15803D] text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{verificationToast}</span>
         </div>
       )}
 
-      {/* Success / Error Alerts */}
       {successMessage && (
-        <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-md text-[#15803D] text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-xs flex items-center gap-2 animate-fadeIn">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-3.5 bg-[#FEF2F2] border border-[#FECACA] rounded-md text-[#B91C1C] text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white border border-[#E6E3DC] rounded-lg p-6 sm:p-8 space-y-7">
         
         {/* Section 1: Basic Details */}
         <div className="space-y-4 text-xs">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <User className="w-4 h-4 text-indigo-400" /> 1. Personal & Contact Information
-          </h3>
+          <h2 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
+            <User className="w-4 h-4 text-[#C2410C]" />
+            <span>1. Personal & Contact Information</span>
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-400 mb-1">
+              <label className="block font-medium text-[#57534E] mb-1">
                 {isSeller ? 'Merchant Store / Owner Name *' : 'Full Name *'}
               </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 text-xs"
-                />
-              </div>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs"
+              />
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1">Mobile Phone (For Order OTP) *</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 text-xs font-mono"
-                />
-              </div>
+              <label className="block font-medium text-[#57534E] mb-1">Mobile Phone (For Order OTP) *</label>
+              <input
+                type="text"
+                required
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs font-mono-code"
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-slate-400 mb-1">Account Email Address (Immutable)</label>
+              <label className="block font-medium text-[#57534E] mb-1">Account Email Address (Immutable)</label>
               <input
                 type="email"
                 disabled
                 value={formData.email}
-                className="w-full bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 text-slate-400 text-xs cursor-not-allowed"
+                className="w-full bg-[#F1EFEA] border border-[#E6E3DC] rounded-md p-2.5 text-[#78716C] text-xs cursor-not-allowed"
               />
             </div>
 
             {isSeller && (
               <div>
-                <label className="block text-slate-400 mb-1">Merchant Store Brand Name</label>
+                <label className="block font-medium text-[#57534E] mb-1">Merchant Store Brand Name</label>
                 <input
                   type="text"
                   value={formData.storeName}
                   onChange={(e) => setFormData({ ...formData, storeName: e.target.value })}
                   placeholder="e.g. Apex Tech Hyderabad"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs"
                 />
               </div>
             )}
@@ -334,21 +315,21 @@ const Profile = () => {
         </div>
 
         {/* Section 2: Indian Address Details */}
-        <div className="space-y-4 text-xs pt-4 border-t border-slate-800">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <Home className="w-4 h-4 text-indigo-400" />
+        <div className="space-y-4 text-xs pt-6 border-t border-[#E6E3DC]">
+          <h2 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
+            <Home className="w-4 h-4 text-[#C2410C]" />
             <span>
               2. {isCustomer && 'Primary Doorstep Delivery Address (Indian Format)'}
               {isSeller && 'Merchant Outlet & Regional Dispatch Hub Address'}
               {isDelivery && 'Operating Station & Transit Hub Location'}
               {isAdmin && 'Platform Headquarters Address'}
             </span>
-          </h3>
+          </h2>
 
-          <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+          <div className="p-4 rounded-md bg-[#F8F7F4] border border-[#E6E3DC] space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Outlet / Plot / Gala No.' : isDelivery ? 'Station / Unit No.' : 'Flat / House / Door No.'}
                 </label>
                 <input
@@ -356,25 +337,25 @@ const Profile = () => {
                   value={formData.houseNo}
                   onChange={(e) => setFormData({ ...formData, houseNo: e.target.value })}
                   placeholder="e.g. H.No. 3-84/A, Flat 402"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">Street / Colony / Industrial Road</label>
+                <label className="block font-medium text-[#57534E] mb-1">Street / Colony / Industrial Road</label>
                 <input
                   type="text"
                   value={formData.street}
                   onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                   placeholder="e.g. Gram Panchayat Main Road"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-400 mb-1">
+                <label className="block font-medium text-[#57534E] mb-1">
                   {isSeller ? 'Outlet Zone / Locality *' : 'Village / Town / Locality *'}
                 </label>
                 <input
@@ -383,43 +364,43 @@ const Profile = () => {
                   value={formData.villageOrLocality}
                   onChange={(e) => setFormData({ ...formData, villageOrLocality: e.target.value })}
                   placeholder="e.g. Rampur Village / Madhapur"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">Mandal / Taluk / Tehsil *</label>
+                <label className="block font-medium text-[#57534E] mb-1">Mandal / Taluk / Tehsil *</label>
                 <input
                   type="text"
                   required
                   value={formData.mandalOrTehsil}
                   onChange={(e) => setFormData({ ...formData, mandalOrTehsil: e.target.value })}
                   placeholder="e.g. Ghatkesar Mandal / Serilingampally"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-slate-400 mb-1">District / City *</label>
+                <label className="block font-medium text-[#57534E] mb-1">District / City *</label>
                 <input
                   type="text"
                   required
                   value={formData.district}
                   onChange={(e) => setFormData({ ...formData, district: e.target.value })}
                   placeholder="e.g. Medchal-Malkajgiri / Hyderabad"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">State *</label>
+                <label className="block font-medium text-[#57534E] mb-1">State *</label>
                 <select
                   required
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
                 >
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st}>{st}</option>
@@ -428,7 +409,7 @@ const Profile = () => {
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">PIN Code (6-Digits) *</label>
+                <label className="block font-medium text-[#57534E] mb-1">PIN Code (6-Digits) *</label>
                 <input
                   type="text"
                   required
@@ -436,111 +417,108 @@ const Profile = () => {
                   value={formData.pincode}
                   onChange={(e) => setFormData({ ...formData, pincode: e.target.value.replace(/\D/g, '') })}
                   placeholder="501301"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs font-mono"
+                  className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs font-mono-code"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1">Nearby Landmark (Optional)</label>
+              <label className="block font-medium text-[#57534E] mb-1">Nearby Landmark (Optional)</label>
               <input
                 type="text"
                 value={formData.landmark}
                 onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
                 placeholder="e.g. Near Gram Panchayat Office, Opp. Temple"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                className="w-full bg-white border border-[#D6D3CD] rounded-md p-2.5 text-[#18181B] focus:outline-none focus:border-[#C2410C] text-xs"
               />
             </div>
           </div>
         </div>
 
-        {/* Section 3: Password Update Section with Visibility Toggles */}
-        <div className="space-y-4 text-xs pt-4 border-t border-slate-800">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <Lock className="w-4 h-4 text-indigo-400" /> 3. Change Account Password (Optional)
-          </h3>
-          <p className="text-slate-400">Leave blank if you do not wish to change your current password.</p>
+        {/* Section 3: Password Update */}
+        <div className="space-y-4 text-xs pt-6 border-t border-[#E6E3DC]">
+          <div>
+            <h2 className="text-sm font-semibold text-[#18181B] flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#C2410C]" />
+              <span>3. Change Account Password (Optional)</span>
+            </h2>
+            <p className="text-[#78716C] mt-1">Leave blank if you do not wish to change your current password.</p>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            
-            {/* Current Password */}
             <div>
-              <label className="block text-slate-400 mb-1">Current Password</label>
+              <label className="block font-medium text-[#57534E] mb-1">Current Password</label>
               <div className="relative">
                 <input
                   type={showCurrentPassword ? 'text' : 'password'}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 pr-10 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  placeholder="Current password"
+                  className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 pr-9 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs"
                 />
                 <button
                   type="button"
+                  aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-200 cursor-pointer"
-                  title={showCurrentPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-2.5 text-[#78716C] hover:text-[#18181B]"
                 >
                   {showCurrentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
 
-            {/* New Password */}
             <div>
-              <label className="block text-slate-400 mb-1">New Password (Min 6 chars)</label>
+              <label className="block font-medium text-[#57534E] mb-1">New Password (Min 6 chars)</label>
               <div className="relative">
                 <input
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 pr-10 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  placeholder="New password"
+                  className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 pr-9 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs"
                 />
                 <button
                   type="button"
+                  aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-200 cursor-pointer"
-                  title={showNewPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-2.5 text-[#78716C] hover:text-[#18181B]"
                 >
                   {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
 
-            {/* Confirm New Password */}
             <div>
-              <label className="block text-slate-400 mb-1">Confirm New Password</label>
+              <label className="block font-medium text-[#57534E] mb-1">Confirm New Password</label>
               <div className="relative">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm new password"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 pr-10 text-white focus:outline-none focus:border-indigo-500 text-xs"
+                  placeholder="Confirm password"
+                  className="w-full bg-[#F8F7F4] border border-[#D6D3CD] rounded-md p-2.5 pr-9 text-[#18181B] focus:outline-none focus:bg-white focus:border-[#C2410C] text-xs"
                 />
                 <button
                   type="button"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-200 cursor-pointer"
-                  title={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-2.5 text-[#78716C] hover:text-[#18181B]"
                 >
                   {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
             </div>
-
           </div>
         </div>
 
-        {/* Submit Button */}
         <div className="pt-2">
           <button
             type="submit"
             disabled={saving}
-            className="w-full btn-primary py-3.5 flex items-center justify-center gap-2 font-semibold text-xs shadow-lg shadow-indigo-500/20 cursor-pointer"
+            className="w-full btn-primary py-3 flex items-center justify-center gap-2 text-xs"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving Details...' : 'Save & Update Details'}</span>
+            <span>{saving ? 'Saving Details...' : 'Save & Update Profile'}</span>
           </button>
         </div>
 
